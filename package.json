@@ -1,0 +1,50 @@
+{
+  "name": "gastronomic-costing-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Bilingual web application for gastronomic recipe costing",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "lint": "oxlint",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{ts,json,html}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,json,html}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
+    "api:types": "openapi-typescript api-contract/openapi.yaml -o src/api/schema.d.ts && prettier --write src/api/schema.d.ts",
+    "api:types:check": "openapi-typescript api-contract/openapi.yaml | prettier --parser typescript | diff -u src/api/schema.d.ts -",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "i18next": "^27.2.11",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
+    "openapi-typescript": "^7.13.0",
+    "oxlint": "^1.94.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
