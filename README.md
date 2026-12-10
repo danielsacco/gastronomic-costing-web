@@ -22,6 +22,18 @@ npm run dev
 Set `VITE_API_BASE_URL` in `.env` to the backend API origin. The OpenAPI paths
 include the `/api/v1` prefix.
 
+Start the API's local Keycloak service before signing in:
+
+```sh
+cd ../gastronomic-costing-api
+docker compose up -d keycloak
+```
+
+The sample OIDC settings use the local Keycloak realm and SPA client. Create a
+development user in the realm through the Keycloak admin console; API access
+tokens are kept in browser `sessionStorage` and sent only as bearer credentials
+to the API.
+
 ## Checks
 
 ```sh

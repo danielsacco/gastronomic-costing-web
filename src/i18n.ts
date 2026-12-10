@@ -18,6 +18,20 @@ void i18n.use(initReactI18next).init({
           english: "English",
           spanish: "Español",
         },
+        auth: {
+          eyebrow: "Your account",
+          title: "Sign in to continue",
+          signIn: "Sign in",
+          signOut: "Sign out",
+          initializing: "Connecting to the identity provider…",
+          checkingSession: "Verifying your session…",
+          signedInAs: "Signed in as",
+          sessionApiError: "The API rejected the session request ({{status}}).",
+          sessionNetworkError:
+            "Could not reach the API to verify your session.",
+          missingToken: "No access token is available for this session.",
+          identityProviderError: "The identity provider request failed.",
+        },
       },
     },
     es: {
@@ -34,6 +48,22 @@ void i18n.use(initReactI18next).init({
           label: "Idioma",
           english: "English",
           spanish: "Español",
+        },
+        auth: {
+          eyebrow: "Tu cuenta",
+          title: "Iniciá sesión para continuar",
+          signIn: "Iniciar sesión",
+          signOut: "Cerrar sesión",
+          initializing: "Conectando con el proveedor de identidad…",
+          checkingSession: "Verificando tu sesión…",
+          signedInAs: "Sesión iniciada como",
+          sessionApiError:
+            "La API rechazó la solicitud de sesión ({{status}}).",
+          sessionNetworkError:
+            "No se pudo contactar a la API para verificar la sesión.",
+          missingToken: "Esta sesión no tiene un token de acceso disponible.",
+          identityProviderError:
+            "Falló la solicitud al proveedor de identidad.",
         },
       },
     },
