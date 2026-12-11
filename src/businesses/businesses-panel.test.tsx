@@ -19,6 +19,23 @@ vi.mock("./businesses", async (importOriginal) => {
   };
 });
 
+vi.mock("../catalog/catalog-panel", () => ({
+  CatalogPanel: ({
+    business,
+    onClose,
+  }: {
+    business: Business;
+    onClose: () => void;
+  }) => (
+    <section aria-label="Catalog mock">
+      <p>Catalog for {business.name}</p>
+      <button type="button" onClick={onClose}>
+        Close mock catalog
+      </button>
+    </section>
+  ),
+}));
+
 const existingBusiness: Business = {
   id: "39bf15be-80ab-4b28-a1ef-0f7df0977d0f",
   name: "Existing bakery",
@@ -56,6 +73,25 @@ describe("BusinessesPanel", () => {
       "access-token",
       expect.any(AbortSignal),
     );
+  });
+
+  it("opens and closes the catalog for a selected business", async () => {
+    vi.mocked(fetchBusinesses).mockResolvedValue([existingBusiness]);
+    const user = userEvent.setup();
+
+    render(<BusinessesPanel accessToken="access-token" />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Manage catalog" }),
+    );
+    expect(screen.getByText("Catalog for Existing bakery")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Close mock catalog" }),
+    );
+    expect(
+      screen.queryByText("Catalog for Existing bakery"),
+    ).not.toBeInTheDocument();
   });
 
   it("translates business controls into Spanish", async () => {
