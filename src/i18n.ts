@@ -32,6 +32,30 @@ void i18n.use(initReactI18next).init({
           missingToken: "No access token is available for this session.",
           identityProviderError: "The identity provider request failed.",
         },
+        businesses: {
+          eyebrow: "Your workspace",
+          title: "Your businesses",
+          description:
+            "Create a business workspace or review the businesses you belong to.",
+          createTitle: "Create a business",
+          nameLabel: "Business name",
+          currencyLabel: "Currency code",
+          currencyHint: "Enter a valid ISO 4217 code, such as ARS or USD.",
+          create: "Create business",
+          creating: "Creating…",
+          listTitle: "Businesses you belong to",
+          loading: "Loading businesses…",
+          empty: "You do not belong to any businesses yet.",
+          loadApiError: "The API could not load businesses ({{status}}).",
+          loadNetworkError: "Could not reach the API to load businesses.",
+          createApiError: "The API could not create the business ({{status}}).",
+          createNetworkError: "Could not reach the API to create the business.",
+          role: {
+            ADMINISTRATOR: "Administrator",
+            OPERATOR: "Operator",
+            VIEWER: "Viewer",
+          },
+        },
       },
     },
     es: {
@@ -64,6 +88,32 @@ void i18n.use(initReactI18next).init({
           missingToken: "Esta sesión no tiene un token de acceso disponible.",
           identityProviderError:
             "Falló la solicitud al proveedor de identidad.",
+        },
+        businesses: {
+          eyebrow: "Tu espacio de trabajo",
+          title: "Tus negocios",
+          description:
+            "Creá un espacio de trabajo o consultá los negocios a los que pertenecés.",
+          createTitle: "Crear un negocio",
+          nameLabel: "Nombre del negocio",
+          currencyLabel: "Código de moneda",
+          currencyHint: "Ingresá un código ISO 4217 válido, como ARS o USD.",
+          create: "Crear negocio",
+          creating: "Creando…",
+          listTitle: "Negocios a los que pertenecés",
+          loading: "Cargando negocios…",
+          empty: "Todavía no pertenecés a ningún negocio.",
+          loadApiError: "La API no pudo cargar los negocios ({{status}}).",
+          loadNetworkError:
+            "No se pudo contactar a la API para cargar negocios.",
+          createApiError: "La API no pudo crear el negocio ({{status}}).",
+          createNetworkError:
+            "No se pudo contactar a la API para crear el negocio.",
+          role: {
+            ADMINISTRATOR: "Administrador",
+            OPERATOR: "Operador",
+            VIEWER: "Lector",
+          },
         },
       },
     },

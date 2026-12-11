@@ -24,6 +24,12 @@ vi.mock("./auth/auth-session", async (importOriginal) => {
   return { ...actual, fetchAuthSession: vi.fn() };
 });
 
+vi.mock("./businesses/businesses-panel", () => ({
+  BusinessesPanel: ({ accessToken }: { accessToken: string }) => (
+    <div>Businesses for {accessToken}</div>
+  ),
+}));
+
 describe("App", () => {
   beforeEach(async () => {
     Object.assign(authState, {
@@ -101,6 +107,9 @@ describe("App", () => {
     );
     expect(
       screen.getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Businesses for local-access-token"),
     ).toBeInTheDocument();
   });
 
