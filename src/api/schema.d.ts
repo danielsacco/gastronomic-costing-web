@@ -20,6 +20,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/businesses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List businesses the authenticated user belongs to */
+    get: operations["BusinessesController_list"];
+    put?: never;
+    /** Create a business for the authenticated user */
+    post: operations["BusinessesController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a business the authenticated user belongs to */
+    get: operations["BusinessesController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health/live": {
     parameters: {
       query?: never;
@@ -64,6 +99,30 @@ export interface components {
       /** @description Email claim, when provided by the issuer. */
       email?: string;
     };
+    CreateBusinessDto: {
+      /** @example My bakery */
+      name: string;
+      /**
+       * @description Business currency as an ISO 4217 currency code.
+       * @example ARS
+       */
+      currencyCode: string;
+    };
+    BusinessResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example My bakery */
+      name: string;
+      /**
+       * @description Business currency as an ISO 4217 currency code.
+       * @example ARS
+       */
+      currencyCode: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** @enum {string} */
+      role: "ADMINISTRATOR" | "OPERATOR" | "VIEWER";
+    };
   };
   responses: never;
   parameters: never;
@@ -99,6 +158,95 @@ export interface operations {
       };
       /** @description The OIDC provider cannot be reached to verify the token. */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BusinessesController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusinessResponseDto"][];
+        };
+      };
+      /** @description A valid bearer access token is required. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BusinessesController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateBusinessDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusinessResponseDto"];
+        };
+      };
+      /** @description A valid bearer access token is required. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BusinessesController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusinessResponseDto"];
+        };
+      };
+      /** @description A valid bearer access token is required. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business not found. */
+      404: {
         headers: {
           [name: string]: unknown;
         };

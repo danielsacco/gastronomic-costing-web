@@ -3,6 +3,7 @@ import { useAuth } from "react-oidc-context";
 import { useTranslation } from "react-i18next";
 import { AuthSessionRequestError, fetchAuthSession } from "./auth/auth-session";
 import type { AuthSession } from "./auth/auth-session";
+import { BusinessesPanel } from "./businesses/businesses-panel";
 import { formatNumber } from "./format-number";
 
 type SessionState =
@@ -165,6 +166,12 @@ function App() {
           <strong>{formatNumber(12345.6, locale)}</strong>
         </div>
       </section>
+      {auth.isAuthenticated && visibleSessionState.status === "ready" && (
+        <BusinessesPanel
+          key={visibleSessionState.accessToken}
+          accessToken={visibleSessionState.accessToken}
+        />
+      )}
     </main>
   );
 }
