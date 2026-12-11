@@ -55,6 +55,96 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/businesses/{businessId}/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List categories in a business */
+    get: operations["CategoriesController_list"];
+    put?: never;
+    /** Create a category in a business */
+    post: operations["CategoriesController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/categories/{categoryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a category in a business */
+    get: operations["CategoriesController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Rename a category in a business */
+    patch: operations["CategoriesController_update"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/ingredients": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List business ingredients and applicable prices */
+    get: operations["IngredientsController_list"];
+    put?: never;
+    /** Create an ingredient and its initial package-price history entry */
+    post: operations["IngredientsController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/ingredients/{ingredientId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get an ingredient and its applicable price */
+    get: operations["IngredientsController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update ingredient descriptive fields */
+    patch: operations["IngredientsController_update"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/prices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List immutable ingredient price history */
+    get: operations["IngredientsController_listPriceHistory"];
+    put?: never;
+    /** Append a new ingredient package-price version */
+    post: operations["IngredientsController_addPrice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health/live": {
     parameters: {
       query?: never;
@@ -122,6 +212,142 @@ export interface components {
       createdAt: string;
       /** @enum {string} */
       role: "ADMINISTRATOR" | "OPERATOR" | "VIEWER";
+    };
+    CategoryResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example Dry goods */
+      name: string;
+      /** @enum {string} */
+      type: "INGREDIENT" | "RECIPE";
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    CreateCategoryDto: {
+      /** @example Dry goods */
+      name: string;
+      /** @enum {string} */
+      type: "INGREDIENT" | "RECIPE";
+    };
+    UpdateCategoryDto: {
+      /** @example Baking supplies */
+      name: string;
+    };
+    IngredientPriceResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /**
+       * @example kg
+       * @enum {string}
+       */
+      purchaseUnit: "kg" | "g" | "L" | "mL" | "cm³";
+      /** @example 1.5 */
+      packageQuantity: string;
+      /** @example 1250.00 */
+      packagePrice: string;
+      /** @example 833.333333333333333333 */
+      unitCost: string;
+      /** @example ARS */
+      currencyCode: string;
+      /** Format: date-time */
+      effectiveAt: string;
+      /** Format: date-time */
+      createdAt: string;
+      source?: string;
+      note?: string;
+    };
+    IngredientResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** @example Bread flour */
+      name: string;
+      code: string | null;
+      brand: string | null;
+      description: string | null;
+      /** Format: uuid */
+      categoryId: string | null;
+      /** @description Price effective at the requested as-of timestamp. */
+      currentPrice: components["schemas"]["IngredientPriceResponseDto"] | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    CreateIngredientDto: {
+      /**
+       * @example kg
+       * @enum {string}
+       */
+      purchaseUnit: "kg" | "g" | "L" | "mL" | "cm³";
+      /**
+       * @description Package quantity; a positive decimal fitting NUMERIC(38,18).
+       * @example 1.5
+       */
+      packageQuantity: string;
+      /**
+       * @description Total package price; a non-negative decimal fitting NUMERIC(38,18).
+       * @example 1250.00
+       */
+      packagePrice: string;
+      /**
+       * Format: date-time
+       * @description Effective timestamp. Defaults to the current time.
+       */
+      effectiveAt?: string;
+      /** @example Supplier invoice 123 */
+      source?: string;
+      /** @example Seasonal price */
+      note?: string;
+      /** @example Bread flour */
+      name: string;
+      /** @example FLOUR-001 */
+      code?: string;
+      /** @example Mill brand */
+      brand?: string;
+      /** @example High-protein wheat flour */
+      description?: string;
+      /** Format: uuid */
+      categoryId?: string;
+    };
+    UpdateIngredientDto: {
+      /** @example Bread flour */
+      name?: string;
+      /** @example FLOUR-001 */
+      code?: string | null;
+      /** @example Mill brand */
+      brand?: string | null;
+      /** @example High-protein wheat flour */
+      description?: string | null;
+      /** Format: uuid */
+      categoryId?: string | null;
+    };
+    AddIngredientPriceDto: {
+      /**
+       * @example kg
+       * @enum {string}
+       */
+      purchaseUnit: "kg" | "g" | "L" | "mL" | "cm³";
+      /**
+       * @description Package quantity; a positive decimal fitting NUMERIC(38,18).
+       * @example 1.5
+       */
+      packageQuantity: string;
+      /**
+       * @description Total package price; a non-negative decimal fitting NUMERIC(38,18).
+       * @example 1250.00
+       */
+      packagePrice: string;
+      /**
+       * Format: date-time
+       * @description Effective timestamp. Defaults to the current time.
+       */
+      effectiveAt?: string;
+      /** @example Supplier invoice 123 */
+      source?: string;
+      /** @example Seasonal price */
+      note?: string;
     };
   };
   responses: never;
@@ -246,6 +472,368 @@ export interface operations {
         content?: never;
       };
       /** @description Business not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CategoriesController_list: {
+    parameters: {
+      query?: {
+        type?: "INGREDIENT" | "RECIPE";
+      };
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryResponseDto"][];
+        };
+      };
+      /** @description Business or category not found for the authenticated user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CategoriesController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateCategoryDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business or category not found for the authenticated user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Category name and type already exist. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CategoriesController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        categoryId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryResponseDto"];
+        };
+      };
+      /** @description Business or category not found for the authenticated user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CategoriesController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        categoryId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateCategoryDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business or category not found for the authenticated user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Category name and type already exist. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_list: {
+    parameters: {
+      query?: {
+        asOf?: string;
+        categoryId?: string;
+      };
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientResponseDto"][];
+        };
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateIngredientDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_get: {
+    parameters: {
+      query?: {
+        asOf?: string;
+      };
+      header?: never;
+      path: {
+        ingredientId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientResponseDto"];
+        };
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ingredientId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateIngredientDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_listPriceHistory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ingredientId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientPriceResponseDto"][];
+        };
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_addPrice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ingredientId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AddIngredientPriceDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientPriceResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, ingredient, or category not found for the user. */
       404: {
         headers: {
           [name: string]: unknown;

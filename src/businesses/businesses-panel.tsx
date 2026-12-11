@@ -8,6 +8,7 @@ import {
   fetchBusinesses,
 } from "./businesses";
 import type { Business, CreateBusinessInput } from "./businesses";
+import { CatalogPanel } from "../catalog/catalog-panel";
 
 type RequestFailure =
   { reason: "api"; statusCode: number } | { reason: "network" };
@@ -41,6 +42,9 @@ type BusinessesPanelProps = {
 export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
   const { t } = useTranslation();
   const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [selectedBusiness, setSelectedBusiness] = useState<Business | null>(
+    null,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailure, setLoadFailure] = useState<RequestFailure | null>(null);
   const [name, setName] = useState("");
@@ -156,15 +160,32 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
             <ul>
               {businesses.map((business) => (
                 <li className="business-list-item" key={business.id}>
-                  <strong>{business.name}</strong>
-                  <span>{business.currencyCode}</span>
-                  <span>{t(`businesses.role.${business.role}`)}</span>
+                  <div className="business-list-item-details">
+                    <strong>{business.name}</strong>
+                    <span>{business.currencyCode}</span>
+                    <span>{t(`businesses.role.${business.role}`)}</span>
+                  </div>
+                  <button
+                    className="catalog-secondary-button"
+                    type="button"
+                    onClick={() => setSelectedBusiness(business)}
+                  >
+                    {t("businesses.manageCatalog")}
+                  </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
       </div>
+      {selectedBusiness && (
+        <CatalogPanel
+          key={selectedBusiness.id}
+          accessToken={accessToken}
+          business={selectedBusiness}
+          onClose={() => setSelectedBusiness(null)}
+        />
+      )}
     </section>
   );
 }

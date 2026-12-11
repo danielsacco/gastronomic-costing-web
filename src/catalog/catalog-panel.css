@@ -1,0 +1,346 @@
+.catalog-panel {
+  display: grid;
+  gap: 24px;
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid #e6e1d8;
+}
+
+.catalog-header,
+.catalog-section-header,
+.catalog-ingredient-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.catalog-header h3,
+.catalog-section h4,
+.catalog-category-group h5,
+.catalog-form h5,
+.catalog-ingredient-card h5,
+.catalog-form h6 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+}
+
+.catalog-header h3 {
+  font-size: 1.65rem;
+}
+
+.catalog-description,
+.catalog-section-header p {
+  margin: 8px 0 0;
+  color: #6a665f;
+}
+
+.catalog-section {
+  display: grid;
+  gap: 18px;
+  padding-top: 22px;
+  border-top: 1px solid #e6e1d8;
+}
+
+.catalog-section h4 {
+  font-size: 1.4rem;
+}
+
+.catalog-category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.catalog-category-group,
+.catalog-category-form,
+.catalog-ingredient-form,
+.catalog-edit-form {
+  padding: 18px;
+  border: 1px solid #e6e1d8;
+  border-radius: 12px;
+  background: #fcfaf5;
+}
+
+.catalog-category-group h5,
+.catalog-form h5 {
+  font-size: 1.1rem;
+}
+
+.catalog-category-list,
+.catalog-ingredient-list,
+.catalog-history-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-category-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 7px;
+  border-bottom: 1px solid #e6e1d8;
+}
+
+.catalog-form,
+.catalog-inline-form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.catalog-category-form {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+}
+
+.catalog-category-form h5 {
+  grid-column: 1 / -1;
+}
+
+.catalog-category-form label:nth-of-type(1) {
+  grid-column: 1;
+}
+
+.catalog-category-form input {
+  grid-column: 2;
+}
+
+.catalog-category-form label:nth-of-type(2) {
+  grid-column: 1;
+}
+
+.catalog-category-form select {
+  grid-column: 2;
+}
+
+.catalog-form label,
+.catalog-inline-form label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.catalog-form input,
+.catalog-form select,
+.catalog-form textarea,
+.catalog-inline-form input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #cfc8bc;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #fff;
+  color: #25231f;
+  font: inherit;
+}
+
+.catalog-form textarea {
+  resize: vertical;
+}
+
+.catalog-form input:focus-visible,
+.catalog-form select:focus-visible,
+.catalog-form textarea:focus-visible,
+.catalog-inline-form input:focus-visible {
+  outline: 3px solid #bd5b31;
+  outline-offset: 2px;
+}
+
+.catalog-primary-button,
+.catalog-secondary-button,
+.catalog-small-button,
+.catalog-text-button {
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.catalog-primary-button {
+  justify-self: start;
+  border: 0;
+  padding: 10px 16px;
+  background: #324f44;
+  color: #fffdf8;
+}
+
+.catalog-secondary-button {
+  flex: 0 0 auto;
+  border: 1px solid #cfc8bc;
+  padding: 9px 15px;
+  background: #fffdf8;
+  color: #324f44;
+}
+
+.catalog-small-button {
+  border: 0;
+  padding: 7px 12px;
+  background: #324f44;
+  color: #fffdf8;
+}
+
+.catalog-text-button {
+  border: 0;
+  padding: 5px 8px;
+  background: transparent;
+  color: #324f44;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.catalog-primary-button:disabled,
+.catalog-small-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.catalog-category-form .catalog-primary-button {
+  grid-column: 1 / -1;
+}
+
+.catalog-ingredient-list {
+  gap: 14px;
+}
+
+.catalog-ingredient-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e6e1d8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.catalog-ingredient-card h5 {
+  font-size: 1.2rem;
+}
+
+.catalog-muted,
+.catalog-ingredient-description,
+.catalog-field-hint {
+  margin: 6px 0 0;
+  color: #6a665f;
+  line-height: 1.5;
+}
+
+.catalog-card-actions,
+.catalog-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-price-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+
+.catalog-price-summary p {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.catalog-price-summary span,
+.catalog-history-list span {
+  color: #6a665f;
+  font-size: 0.875rem;
+}
+
+.catalog-price-summary strong,
+.catalog-history-list strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-edit-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.catalog-edit-form h6,
+.catalog-edit-form .catalog-form-actions,
+.catalog-edit-form .catalog-field-hint {
+  grid-column: 1 / -1;
+}
+
+.catalog-edit-form h6 {
+  font-size: 1.05rem;
+}
+
+.catalog-edit-form label {
+  align-self: end;
+}
+
+.catalog-history {
+  padding-top: 12px;
+  border-top: 1px solid #e6e1d8;
+}
+
+.catalog-history-list {
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+.catalog-history-list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee9e0;
+}
+
+.catalog-error {
+  margin: 0;
+  color: #9c3e2d;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 700px) {
+  .catalog-header,
+  .catalog-section-header,
+  .catalog-ingredient-header {
+    flex-direction: column;
+  }
+
+  .catalog-category-grid,
+  .catalog-price-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-category-form,
+  .catalog-edit-form {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-edit-form h6,
+  .catalog-edit-form .catalog-form-actions,
+  .catalog-edit-form .catalog-field-hint {
+    grid-column: auto;
+  }
+
+  .catalog-category-form h5,
+  .catalog-category-form .catalog-primary-button {
+    grid-column: auto;
+  }
+
+  .catalog-category-form label:nth-of-type(1),
+  .catalog-category-form label:nth-of-type(2),
+  .catalog-category-form input,
+  .catalog-category-form select {
+    grid-column: auto;
+  }
+}
