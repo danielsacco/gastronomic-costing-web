@@ -90,13 +90,67 @@ export async function fetchIngredients(
   accessToken: string,
   businessId: string,
   signal?: AbortSignal,
+  includeArchived = false,
 ): Promise<Ingredient[]> {
   const { data, response } = await createApiClient().GET(
     "/api/v1/businesses/{businessId}/ingredients",
     {
-      params: { path: { businessId } },
+      params: {
+        path: { businessId },
+        ...(includeArchived ? { query: { includeArchived: true } } : {}),
+      },
       headers: { authorization: `Bearer ${accessToken}` },
       signal,
+    },
+  );
+
+  return requireResponse(data, response);
+}
+
+export async function fetchCompatibleUnits(
+  accessToken: string,
+  businessId: string,
+  ingredientId: string,
+  signal?: AbortSignal,
+): Promise<IngredientUnit[]> {
+  const { data, response } = await createApiClient().GET(
+    "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/compatible-units",
+    {
+      params: { path: { businessId, ingredientId } },
+      headers: { authorization: `Bearer ${accessToken}` },
+      signal,
+    },
+  );
+
+  return requireResponse(data, response).units;
+}
+
+export async function archiveIngredient(
+  accessToken: string,
+  businessId: string,
+  ingredientId: string,
+): Promise<Ingredient> {
+  const { data, response } = await createApiClient().POST(
+    "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/archive",
+    {
+      params: { path: { businessId, ingredientId } },
+      headers: { authorization: `Bearer ${accessToken}` },
+    },
+  );
+
+  return requireResponse(data, response);
+}
+
+export async function restoreIngredient(
+  accessToken: string,
+  businessId: string,
+  ingredientId: string,
+): Promise<Ingredient> {
+  const { data, response } = await createApiClient().POST(
+    "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/restore",
+    {
+      params: { path: { businessId, ingredientId } },
+      headers: { authorization: `Bearer ${accessToken}` },
     },
   );
 

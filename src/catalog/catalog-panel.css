@@ -236,6 +236,33 @@
   gap: 8px;
 }
 
+.catalog-archive-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #324f44;
+  cursor: pointer;
+}
+
+.catalog-ingredient-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-archived-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f0ece3;
+  color: #6a665f;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .catalog-price-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
