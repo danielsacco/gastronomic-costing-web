@@ -127,6 +127,57 @@ export interface paths {
     patch: operations["IngredientsController_update"];
     trace?: never;
   };
+  "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/compatible-units": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List measurement units compatible with this ingredient */
+    get: operations["IngredientsController_getCompatibleUnits"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Archive an ingredient while preserving its price history */
+    post: operations["IngredientsController_archive"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore an archived ingredient */
+    post: operations["IngredientsController_restore"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/prices": {
     parameters: {
       query?: never;
@@ -263,6 +314,12 @@ export interface components {
       id: string;
       /** @example Bread flour */
       name: string;
+      /**
+       * @description Original purchase unit anchoring compatible measurement units for this ingredient.
+       * @example kg
+       * @enum {string}
+       */
+      purchaseUnit: "kg" | "g" | "L" | "mL" | "cm³";
       code: string | null;
       brand: string | null;
       description: string | null;
@@ -270,6 +327,8 @@ export interface components {
       categoryId: string | null;
       /** @description Price effective at the requested as-of timestamp. */
       currentPrice: components["schemas"]["IngredientPriceResponseDto"] | null;
+      /** Format: date-time */
+      archivedAt: string | null;
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -322,6 +381,15 @@ export interface components {
       description?: string | null;
       /** Format: uuid */
       categoryId?: string | null;
+    };
+    CompatibleUnitsResponseDto: {
+      /**
+       * @example [
+       *       "kg",
+       *       "g"
+       *     ]
+       */
+      units: ("kg" | "g" | "L" | "mL" | "cm³")[];
     };
     AddIngredientPriceDto: {
       /**
@@ -451,7 +519,9 @@ export interface operations {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        businessId: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -635,6 +705,7 @@ export interface operations {
   IngredientsController_list: {
     parameters: {
       query?: {
+        includeArchived?: boolean;
         asOf?: string;
         categoryId?: string;
       };
@@ -757,6 +828,114 @@ export interface operations {
           "application/json": components["schemas"]["IngredientResponseDto"];
         };
       };
+      /** @description Update payload is empty or the ingredient is currently archived. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_getCompatibleUnits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ingredientId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompatibleUnitsResponseDto"];
+        };
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_archive: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ingredientId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  IngredientsController_restore: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ingredientId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IngredientResponseDto"];
+        };
+      };
       /** @description Viewer membership cannot write. */
       403: {
         headers: {
@@ -825,6 +1004,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["IngredientPriceResponseDto"];
         };
+      };
+      /** @description Purchase unit is incompatible with the ingredient or the ingredient is archived. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Viewer membership cannot write. */
       403: {

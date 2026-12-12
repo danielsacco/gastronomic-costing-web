@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addIngredientPrice,
+  archiveIngredient,
   CatalogRequestError,
   createCategory,
   createIngredient,
   fetchCategories,
+  fetchCompatibleUnits,
   fetchIngredient,
   fetchIngredientPrices,
   fetchIngredients,
   renameCategory,
+  restoreIngredient,
   updateIngredient,
 } from "./catalog";
 import type {
@@ -50,10 +53,12 @@ const price: IngredientPrice = {
 const ingredient: Ingredient = {
   id: "2b113b4f-7019-436e-a5ab-dd565c59fb18",
   name: "Bread flour",
+  purchaseUnit: "kg",
   code: null,
   brand: null,
   description: null,
   categoryId: null,
+  archivedAt: null,
   currentPrice: price,
   createdAt: "2026-12-10T12:00:00.000Z",
   updatedAt: "2026-12-10T12:00:00.000Z",
@@ -125,12 +130,44 @@ describe("catalog API", () => {
       fetchIngredientPrices("token", "business-id", "ingredient-id"),
     ).resolves.toEqual([price]);
 
+    api.GET.mockResolvedValueOnce(success([ingredient]));
+    api.GET.mockResolvedValueOnce(success({ units: ["kg", "g"] }));
+    api.POST.mockResolvedValueOnce(
+      success({ ...ingredient, archivedAt: "2026-12-12T12:00:00.000Z" }),
+    );
+    api.POST.mockResolvedValueOnce(success(ingredient));
+
+    await expect(
+      fetchIngredients("token", "business-id", undefined, true),
+    ).resolves.toEqual([ingredient]);
+    await expect(
+      fetchCompatibleUnits("token", "business-id", "ingredient-id"),
+    ).resolves.toEqual(["kg", "g"]);
+    await expect(
+      archiveIngredient("token", "business-id", "ingredient-id"),
+    ).resolves.toMatchObject({ archivedAt: "2026-12-12T12:00:00.000Z" });
+    await expect(
+      restoreIngredient("token", "business-id", "ingredient-id"),
+    ).resolves.toEqual(ingredient);
+
     expect(api.GET.mock.calls.map(([path]) => path)).toEqual([
       "/api/v1/businesses/{businessId}/categories",
       "/api/v1/businesses/{businessId}/ingredients",
       "/api/v1/businesses/{businessId}/ingredients/{ingredientId}",
       "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/prices",
+      "/api/v1/businesses/{businessId}/ingredients",
+      "/api/v1/businesses/{businessId}/ingredients/{ingredientId}/compatible-units",
     ]);
+    expect(api.GET).toHaveBeenNthCalledWith(
+      5,
+      "/api/v1/businesses/{businessId}/ingredients",
+      expect.objectContaining({
+        params: {
+          path: { businessId: "business-id" },
+          query: { includeArchived: true },
+        },
+      }),
+    );
     expect(api.POST).toHaveBeenNthCalledWith(
       1,
       "/api/v1/businesses/{businessId}/categories",

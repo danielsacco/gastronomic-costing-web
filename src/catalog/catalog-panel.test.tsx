@@ -4,14 +4,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business } from "../businesses/businesses";
 import {
   addIngredientPrice,
+  archiveIngredient,
   CatalogRequestError,
   createCategory,
   createIngredient,
   fetchCategories,
+  fetchCompatibleUnits,
   fetchIngredient,
   fetchIngredientPrices,
   fetchIngredients,
   renameCategory,
+  restoreIngredient,
   updateIngredient,
 } from "./catalog";
 import type { Category, Ingredient, IngredientPrice } from "./catalog";
@@ -23,13 +26,16 @@ vi.mock("./catalog", async (importOriginal) => {
   return {
     ...actual,
     addIngredientPrice: vi.fn(),
+    archiveIngredient: vi.fn(),
     createCategory: vi.fn(),
     createIngredient: vi.fn(),
     fetchCategories: vi.fn(),
+    fetchCompatibleUnits: vi.fn(),
     fetchIngredient: vi.fn(),
     fetchIngredientPrices: vi.fn(),
     fetchIngredients: vi.fn(),
     renameCategory: vi.fn(),
+    restoreIngredient: vi.fn(),
     updateIngredient: vi.fn(),
   };
 });
@@ -65,10 +71,12 @@ const currentPrice: IngredientPrice = {
 const ingredient: Ingredient = {
   id: "2b113b4f-7019-436e-a5ab-dd565c59fb18",
   name: "Bread flour",
+  purchaseUnit: "kg",
   code: "FLOUR-01",
   brand: "Local mill",
   description: "High-protein flour",
   categoryId: ingredientCategory.id,
+  archivedAt: null,
   currentPrice,
   createdAt: "2026-12-10T12:00:00.000Z",
   updatedAt: "2026-12-10T12:00:00.000Z",
@@ -78,11 +86,14 @@ describe("CatalogPanel", () => {
   beforeEach(async () => {
     vi.mocked(fetchCategories).mockReset().mockResolvedValue([]);
     vi.mocked(fetchIngredients).mockReset().mockResolvedValue([]);
+    vi.mocked(fetchCompatibleUnits).mockReset().mockResolvedValue(["kg", "g"]);
     vi.mocked(fetchIngredient).mockReset();
     vi.mocked(createCategory).mockReset();
     vi.mocked(createIngredient).mockReset();
     vi.mocked(renameCategory).mockReset();
     vi.mocked(updateIngredient).mockReset();
+    vi.mocked(archiveIngredient).mockReset();
+    vi.mocked(restoreIngredient).mockReset();
     vi.mocked(addIngredientPrice).mockReset();
     vi.mocked(fetchIngredientPrices).mockReset().mockResolvedValue([]);
     await act(async () => {
@@ -276,6 +287,12 @@ describe("CatalogPanel", () => {
     ).toBeInTheDocument();
 
     await user.click(within(card).getByRole("button", { name: "Add price" }));
+    const unitSelect = await within(card).findByLabelText("Purchase unit");
+    expect(
+      within(unitSelect)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["kg", "g"]);
     await user.clear(within(card).getByLabelText("Package quantity"));
     await user.type(within(card).getByLabelText("Package quantity"), "2");
     await user.clear(within(card).getByLabelText("Total package price"));
@@ -505,5 +522,130 @@ describe("CatalogPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The API could not create the category (409).",
     );
+  });
+
+  it("blocks price submission while compatible units are loading or fail to load", async () => {
+    vi.mocked(fetchIngredients).mockResolvedValue([ingredient]);
+    let resolveUnits!: (units: Ingredient["purchaseUnit"][]) => void;
+    vi.mocked(fetchCompatibleUnits)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveUnits = resolve;
+          }),
+      )
+      .mockRejectedValueOnce(new CatalogRequestError(500));
+    const user = userEvent.setup();
+
+    render(
+      <CatalogPanel
+        accessToken="access-token"
+        business={business}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const card = (
+      await screen.findByRole("heading", { name: "Bread flour" })
+    ).closest("li");
+    if (!card) {
+      throw new Error("Expected ingredient card");
+    }
+
+    await user.click(within(card).getByRole("button", { name: "Add price" }));
+    expect(
+      within(card).getByText("Loading compatible units…"),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "Save price" }),
+    ).toBeDisabled();
+
+    await act(async () => {
+      resolveUnits(["kg", "g"]);
+    });
+    expect(
+      within(card).getByRole("button", { name: "Save price" }),
+    ).toBeEnabled();
+
+    await user.click(within(card).getByRole("button", { name: "Cancel" }));
+    await user.click(within(card).getByRole("button", { name: "Add price" }));
+
+    expect(
+      await within(card).findByText(
+        "Compatible units could not be loaded. Try again before saving.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "Save price" }),
+    ).toBeDisabled();
+  });
+
+  it("archives, filters, and restores ingredients while keeping history readable", async () => {
+    const archivedIngredient: Ingredient = {
+      ...ingredient,
+      archivedAt: "2026-12-12T10:00:00.000Z",
+    };
+    vi.mocked(fetchIngredients)
+      .mockResolvedValueOnce([ingredient])
+      .mockResolvedValueOnce([archivedIngredient]);
+    vi.mocked(archiveIngredient).mockResolvedValue(archivedIngredient);
+    vi.mocked(restoreIngredient).mockResolvedValue(ingredient);
+    const user = userEvent.setup();
+
+    render(
+      <CatalogPanel
+        accessToken="access-token"
+        business={business}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const card = (
+      await screen.findByRole("heading", { name: "Bread flour" })
+    ).closest("li");
+    if (!card) {
+      throw new Error("Expected ingredient card");
+    }
+
+    await user.click(within(card).getByRole("button", { name: "Archive" }));
+    expect(archiveIngredient).toHaveBeenCalledWith(
+      "access-token",
+      business.id,
+      ingredient.id,
+    );
+    expect(await screen.findByText("No ingredients yet.")).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText("Include archived ingredients"));
+    expect(fetchIngredients).toHaveBeenLastCalledWith(
+      "access-token",
+      business.id,
+      expect.any(AbortSignal),
+      true,
+    );
+    const archivedCard = (
+      await screen.findByRole("heading", { name: "Bread flour" })
+    ).closest("li");
+    if (!archivedCard) {
+      throw new Error("Expected archived ingredient card");
+    }
+    expect(within(archivedCard).getByText("Archived")).toBeInTheDocument();
+    expect(
+      within(archivedCard).queryByRole("button", { name: "Add price" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(archivedCard).getByRole("button", { name: "Restore" }),
+    );
+    expect(restoreIngredient).toHaveBeenCalledWith(
+      "access-token",
+      business.id,
+      ingredient.id,
+    );
+    expect(
+      within(archivedCard).queryByText("Archived"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(archivedCard).getByRole("button", { name: "Add price" }),
+    ).toBeInTheDocument();
   });
 });
