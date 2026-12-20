@@ -41,6 +41,9 @@ void i18n.use(initReactI18next).init({
           nameLabel: "Business name",
           currencyLabel: "Currency code",
           currencyHint: "Enter a valid ISO 4217 code, such as ARS or USD.",
+          timeZoneLabel: "Time zone",
+          timeZoneHint:
+            "Optional IANA time zone (defaults to America/Argentina/Buenos_Aires).",
           create: "Create business",
           creating: "Creating…",
           listTitle: "Businesses you belong to",
@@ -164,6 +167,58 @@ void i18n.use(initReactI18next).init({
             historyNetwork: "Could not reach the API to load price history.",
           },
         },
+        energyRates: {
+          eyebrow: "Business settings & utilities",
+          title: "Energy rates & time zone",
+          description:
+            "Manage historical electricity (kWh) and gas (m³) tariffs evaluated in {{timeZone}}.",
+          timeZoneTitle: "Business time zone",
+          timeZoneField: "IANA time zone",
+          saveTimeZone: "Update time zone",
+          savingTimeZone: "Updating…",
+          currentTitle: "Applicable rates",
+          asOfField: "Evaluate as of",
+          asOfHint:
+            "Evaluated in {{timeZone}}. Leave empty for the current time; future rates are excluded.",
+          applyAsOf: "Check date",
+          resetAsOf: "Use now",
+          electricityLabel: "Electricity (kWh)",
+          gasLabel: "Gas (m³)",
+          noRate: "No rate effective at this time.",
+          provider: "Provider",
+          effectiveAt: "Effective",
+          note: "Note",
+          createTitle: "Record an energy rate",
+          energyTypeField: "Energy type",
+          rateField: "Rate per unit ({{currency}})",
+          decimalHint: "Use a period as the decimal separator, e.g. 142.50.",
+          providerField: "Service / provider",
+          effectiveAtField: "Effective date and time",
+          effectiveAtHint:
+            "Evaluated in {{timeZone}}. Leave empty to apply immediately.",
+          noteField: "Note",
+          saveRate: "Save energy rate",
+          savingRate: "Saving…",
+          historyTitle: "Rate history",
+          filterField: "Filter by type",
+          filterAll: "All energy types",
+          noHistory: "No energy rates recorded yet.",
+          loading: "Loading energy rates…",
+          types: {
+            ELECTRICITY: "Electricity (kWh)",
+            GAS: "Gas (m³)",
+          },
+          errors: {
+            loadApi: "The API could not load energy rates ({{status}}).",
+            loadNetwork: "Could not reach the API to load energy rates.",
+            createApi: "The API could not record the energy rate ({{status}}).",
+            createNetwork: "Could not reach the API to record the energy rate.",
+            timeZoneApi:
+              "The API could not update the business time zone ({{status}}).",
+            timeZoneNetwork:
+              "Could not reach the API to update the business time zone.",
+          },
+        },
       },
     },
     es: {
@@ -206,6 +261,9 @@ void i18n.use(initReactI18next).init({
           nameLabel: "Nombre del negocio",
           currencyLabel: "Código de moneda",
           currencyHint: "Ingresá un código ISO 4217 válido, como ARS o USD.",
+          timeZoneLabel: "Zona horaria",
+          timeZoneHint:
+            "Zona horaria IANA opcional (por defecto America/Argentina/Buenos_Aires).",
           create: "Crear negocio",
           creating: "Creando…",
           listTitle: "Negocios a los que pertenecés",
@@ -333,6 +391,62 @@ void i18n.use(initReactI18next).init({
               "La API no pudo cargar el historial de precios ({{status}}).",
             historyNetwork:
               "No se pudo contactar a la API para cargar el historial de precios.",
+          },
+        },
+        energyRates: {
+          eyebrow: "Configuración y servicios del negocio",
+          title: "Tarifas de energía y zona horaria",
+          description:
+            "Administrá tarifas históricas de electricidad (kWh) y gas (m³) evaluadas en {{timeZone}}.",
+          timeZoneTitle: "Zona horaria del negocio",
+          timeZoneField: "Zona horaria IANA",
+          saveTimeZone: "Actualizar zona horaria",
+          savingTimeZone: "Actualizando…",
+          currentTitle: "Tarifas vigentes",
+          asOfField: "Evaluar al momento",
+          asOfHint:
+            "Evaluado en {{timeZone}}. Dejá vacío para usar el momento actual; no se aplican tarifas futuras.",
+          applyAsOf: "Consultar fecha",
+          resetAsOf: "Usar ahora",
+          electricityLabel: "Electricidad (kWh)",
+          gasLabel: "Gas (m³)",
+          noRate: "No hay una tarifa vigente en este momento.",
+          provider: "Proveedor",
+          effectiveAt: "Vigente",
+          note: "Nota",
+          createTitle: "Registrar una tarifa de energía",
+          energyTypeField: "Tipo de energía",
+          rateField: "Tarifa por unidad ({{currency}})",
+          decimalHint: "Usá punto como separador decimal, por ejemplo 142.50.",
+          providerField: "Servicio / proveedor",
+          effectiveAtField: "Fecha y hora de vigencia",
+          effectiveAtHint:
+            "Evaluado en {{timeZone}}. Dejá vacío para aplicar de inmediato.",
+          noteField: "Nota",
+          saveRate: "Guardar tarifa",
+          savingRate: "Guardando…",
+          historyTitle: "Historial de tarifas",
+          filterField: "Filtrar por tipo",
+          filterAll: "Todos los tipos",
+          noHistory: "Todavía no hay tarifas de energía registradas.",
+          loading: "Cargando tarifas de energía…",
+          types: {
+            ELECTRICITY: "Electricidad (kWh)",
+            GAS: "Gas (m³)",
+          },
+          errors: {
+            loadApi:
+              "La API no pudo cargar las tarifas de energía ({{status}}).",
+            loadNetwork:
+              "No se pudo contactar a la API para cargar las tarifas de energía.",
+            createApi:
+              "La API no pudo registrar la tarifa de energía ({{status}}).",
+            createNetwork:
+              "No se pudo contactar a la API para registrar la tarifa de energía.",
+            timeZoneApi:
+              "La API no pudo actualizar la zona horaria del negocio ({{status}}).",
+            timeZoneNetwork:
+              "No se pudo contactar a la API para actualizar la zona horaria del negocio.",
           },
         },
       },

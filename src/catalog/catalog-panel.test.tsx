@@ -44,6 +44,7 @@ const business: Business = {
   id: "39bf15be-80ab-4b28-a1ef-0f7df0977d0f",
   name: "Existing bakery",
   currencyCode: "ARS",
+  timeZone: "America/Argentina/Buenos_Aires",
   createdAt: "2026-12-10T12:00:00.000Z",
   role: "ADMINISTRATOR",
 };
