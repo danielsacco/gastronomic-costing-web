@@ -92,10 +92,15 @@ function getActionFailureKey(action: CatalogAction, failure: RequestFailure) {
   return `catalog.errors.${action}${failure.reason === "api" ? "Api" : "Network"}`;
 }
 
-function formatTimestamp(value: string, locale: string): string {
+function formatTimestamp(
+  value: string,
+  locale: string,
+  timeZone: string,
+): string {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone,
   }).format(new Date(value));
 }
 
@@ -888,6 +893,7 @@ export function CatalogPanel({
                                 {formatTimestamp(
                                   ingredient.currentPrice.effectiveAt,
                                   locale,
+                                  business.timeZone,
                                 )}
                               </strong>
                             </p>
@@ -1084,6 +1090,7 @@ export function CatalogPanel({
                                       {formatTimestamp(
                                         price.effectiveAt,
                                         locale,
+                                        business.timeZone,
                                       )}
                                     </span>
                                     {price.source && (

@@ -9,6 +9,7 @@ import {
 } from "./businesses";
 import type { Business, CreateBusinessInput } from "./businesses";
 import { CatalogPanel } from "../catalog/catalog-panel";
+import { EnergyRatesPanel } from "../energy-rates/energy-rates-panel";
 
 type RequestFailure =
   { reason: "api"; statusCode: number } | { reason: "network" };
@@ -49,6 +50,7 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
   const [loadFailure, setLoadFailure] = useState<RequestFailure | null>(null);
   const [name, setName] = useState("");
   const [currencyCode, setCurrencyCode] = useState("");
+  const [timeZone, setTimeZone] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFailure, setSubmitFailure] = useState<RequestFailure | null>(
     null,
@@ -81,6 +83,7 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
     const input: CreateBusinessInput = {
       name: name.trim(),
       currencyCode: currencyCode.trim().toUpperCase(),
+      ...(timeZone.trim() ? { timeZone: timeZone.trim() } : {}),
     };
 
     try {
@@ -88,6 +91,7 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
       setLoadFailure(null);
       setBusinesses((current) => [...current, business]);
       setName("");
+      setTimeZone("");
     } catch (error) {
       setSubmitFailure(getRequestFailure(error));
     } finally {
@@ -135,6 +139,18 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
             }
           />
           <p className="field-hint">{t("businesses.currencyHint")}</p>
+          <label htmlFor="business-time-zone">
+            {t("businesses.timeZoneLabel")}
+          </label>
+          <input
+            id="business-time-zone"
+            name="timeZone"
+            autoComplete="off"
+            placeholder="America/Argentina/Buenos_Aires"
+            value={timeZone}
+            onChange={(event) => setTimeZone(event.target.value)}
+          />
+          <p className="field-hint">{t("businesses.timeZoneHint")}</p>
           {submitFailure && (
             <p className="auth-error" role="alert">
               {getFailureMessage(submitFailure, t, "create")}
@@ -163,6 +179,7 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
                   <div className="business-list-item-details">
                     <strong>{business.name}</strong>
                     <span>{business.currencyCode}</span>
+                    <span>{business.timeZone}</span>
                     <span>{t(`businesses.role.${business.role}`)}</span>
                   </div>
                   <button
@@ -179,12 +196,27 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
         </div>
       </div>
       {selectedBusiness && (
-        <CatalogPanel
-          key={selectedBusiness.id}
-          accessToken={accessToken}
-          business={selectedBusiness}
-          onClose={() => setSelectedBusiness(null)}
-        />
+        <>
+          <CatalogPanel
+            key={`catalog-${selectedBusiness.id}`}
+            accessToken={accessToken}
+            business={selectedBusiness}
+            onClose={() => setSelectedBusiness(null)}
+          />
+          <EnergyRatesPanel
+            key={`energy-${selectedBusiness.id}`}
+            accessToken={accessToken}
+            business={selectedBusiness}
+            onBusinessUpdated={(updated) => {
+              setSelectedBusiness(updated);
+              setBusinesses((current) =>
+                current.map((item) =>
+                  item.id === updated.id ? updated : item,
+                ),
+              );
+            }}
+          />
+        </>
       )}
     </section>
   );

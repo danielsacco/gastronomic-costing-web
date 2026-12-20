@@ -36,10 +36,38 @@ vi.mock("../catalog/catalog-panel", () => ({
   ),
 }));
 
+vi.mock("../energy-rates/energy-rates-panel", () => ({
+  EnergyRatesPanel: ({
+    business,
+    onBusinessUpdated,
+  }: {
+    business: Business;
+    onBusinessUpdated?: (updated: Business) => void;
+  }) => (
+    <section aria-label="Energy rates mock">
+      <p>
+        Energy rates for {business.name} ({business.timeZone})
+      </p>
+      <button
+        type="button"
+        onClick={() =>
+          onBusinessUpdated?.({
+            ...business,
+            timeZone: "America/Argentina/Cordoba",
+          })
+        }
+      >
+        Update mock timezone
+      </button>
+    </section>
+  ),
+}));
+
 const existingBusiness: Business = {
   id: "39bf15be-80ab-4b28-a1ef-0f7df0977d0f",
   name: "Existing bakery",
   currencyCode: "ARS",
+  timeZone: "America/Argentina/Buenos_Aires",
   createdAt: "2026-12-10T12:00:00.000Z",
   role: "ADMINISTRATOR",
 };
@@ -48,6 +76,7 @@ const createdBusiness: Business = {
   id: "bf0a3ab2-53a7-4e16-bc85-c509fe3a25da",
   name: "New bakery",
   currencyCode: "USD",
+  timeZone: "America/Argentina/Buenos_Aires",
   createdAt: "2026-12-10T12:30:00.000Z",
   role: "ADMINISTRATOR",
 };
@@ -85,6 +114,20 @@ describe("BusinessesPanel", () => {
       await screen.findByRole("button", { name: "Manage catalog" }),
     );
     expect(screen.getByText("Catalog for Existing bakery")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Energy rates for Existing bakery (America/Argentina/Buenos_Aires)",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Update mock timezone" }),
+    );
+    expect(
+      screen.getByText(
+        "Energy rates for Existing bakery (America/Argentina/Cordoba)",
+      ),
+    ).toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: "Close mock catalog" }),
@@ -141,5 +184,28 @@ describe("BusinessesPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The API could not create the business (400).",
     );
+  });
+
+  it("submits an explicit IANA time zone when supplied during business creation", async () => {
+    const madridBusiness: Business = {
+      ...createdBusiness,
+      timeZone: "Europe/Madrid",
+    };
+    vi.mocked(createBusiness).mockResolvedValue(madridBusiness);
+    const user = userEvent.setup();
+
+    render(<BusinessesPanel accessToken="access-token" />);
+
+    await user.type(screen.getByLabelText("Business name"), "Madrid bakery");
+    await user.type(screen.getByLabelText("Currency code"), "EUR");
+    await user.type(screen.getByLabelText("Time zone"), "Europe/Madrid");
+    await user.click(screen.getByRole("button", { name: "Create business" }));
+
+    expect(createBusiness).toHaveBeenCalledWith("access-token", {
+      name: "Madrid bakery",
+      currencyCode: "EUR",
+      timeZone: "Europe/Madrid",
+    });
+    expect(await screen.findByText("Europe/Madrid")).toBeInTheDocument();
   });
 });

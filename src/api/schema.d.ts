@@ -52,7 +52,8 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /** Update business name or time zone (administrators only) */
+    patch: operations["BusinessesController_update"];
     trace?: never;
   };
   "/api/v1/businesses/{businessId}/categories": {
@@ -89,6 +90,41 @@ export interface paths {
     head?: never;
     /** Rename a category in a business */
     patch: operations["CategoriesController_update"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/energy-rates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List historical energy rates for a business */
+    get: operations["EnergyRatesController_listHistory"];
+    put?: never;
+    /** Append a new electricity or gas rate entry (administrators only) */
+    post: operations["EnergyRatesController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/energy-rates/current": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Resolve the electricity and gas rates effective at a given timestamp */
+    get: operations["EnergyRatesController_getCurrent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/businesses/{businessId}/ingredients": {
@@ -248,6 +284,11 @@ export interface components {
        * @example ARS
        */
       currencyCode: string;
+      /**
+       * @description IANA time zone used to evaluate effective dates for this business. Defaults to America/Argentina/Buenos_Aires.
+       * @example America/Argentina/Buenos_Aires
+       */
+      timeZone?: string;
     };
     BusinessResponseDto: {
       /** Format: uuid */
@@ -259,10 +300,24 @@ export interface components {
        * @example ARS
        */
       currencyCode: string;
+      /**
+       * @description IANA time zone for evaluating effective dates.
+       * @example America/Argentina/Buenos_Aires
+       */
+      timeZone: string;
       /** Format: date-time */
       createdAt: string;
       /** @enum {string} */
       role: "ADMINISTRATOR" | "OPERATOR" | "VIEWER";
+    };
+    UpdateBusinessDto: {
+      /** @example My bakery */
+      name?: string;
+      /**
+       * @description IANA time zone used to evaluate effective dates for this business.
+       * @example America/Argentina/Buenos_Aires
+       */
+      timeZone?: string;
     };
     CategoryResponseDto: {
       /** Format: uuid */
@@ -285,6 +340,64 @@ export interface components {
     UpdateCategoryDto: {
       /** @example Baking supplies */
       name: string;
+    };
+    EnergyRateResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      energyType: "ELECTRICITY" | "GAS";
+      /**
+       * @example kWh
+       * @enum {string}
+       */
+      unit: "kWh" | "m³";
+      /**
+       * @description Normalized decimal rate per energy unit.
+       * @example 142.5
+       */
+      rate: string;
+      /** @example ARS */
+      currencyCode: string;
+      /** @example Edenor */
+      provider?: string;
+      /** Format: date-time */
+      effectiveAt: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** @example Summer tariff update */
+      note?: string;
+    };
+    CurrentEnergyRatesResponseDto: {
+      /** Format: date-time */
+      asOf: string;
+      /** @example America/Argentina/Buenos_Aires */
+      timeZone: string;
+      electricity: components["schemas"]["EnergyRateResponseDto"] | null;
+      gas: components["schemas"]["EnergyRateResponseDto"] | null;
+    };
+    CreateEnergyRateDto: {
+      /**
+       * @example ELECTRICITY
+       * @enum {string}
+       */
+      energyType: "ELECTRICITY" | "GAS";
+      /**
+       * @description Tariff per kWh (electricity) or per m³ (gas); a non-negative decimal fitting NUMERIC(38,18).
+       * @example 142.50
+       */
+      rate: string;
+      /**
+       * @description Optional energy provider or service name.
+       * @example Edenor
+       */
+      provider?: string;
+      /**
+       * Format: date-time
+       * @description Effective timestamp (offset-aware ISO date-time or local date-time in the business time zone). Defaults to now.
+       */
+      effectiveAt?: string;
+      /** @example Summer tariff update */
+      note?: string;
     };
     IngredientPriceResponseDto: {
       /** Format: uuid */
@@ -550,6 +663,59 @@ export interface operations {
       };
     };
   };
+  BusinessesController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateBusinessDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusinessResponseDto"];
+        };
+      };
+      /** @description Update payload is empty or invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A valid bearer access token is required. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only business administrators can modify business settings. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   CategoriesController_list: {
     parameters: {
       query?: {
@@ -695,6 +861,119 @@ export interface operations {
       };
       /** @description Category name and type already exist. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EnergyRatesController_listHistory: {
+    parameters: {
+      query?: {
+        energyType?: "ELECTRICITY" | "GAS";
+      };
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EnergyRateResponseDto"][];
+        };
+      };
+      /** @description Business not found for the authenticated user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EnergyRatesController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateEnergyRateDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EnergyRateResponseDto"];
+        };
+      };
+      /** @description Rate value, energy type, or effectiveAt timestamp is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Only business administrators can create energy rates. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business not found for the authenticated user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EnergyRatesController_getCurrent: {
+    parameters: {
+      query?: {
+        asOf?: string;
+      };
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CurrentEnergyRatesResponseDto"];
+        };
+      };
+      /** @description Invalid asOf timestamp. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business not found for the authenticated user. */
+      404: {
         headers: {
           [name: string]: unknown;
         };

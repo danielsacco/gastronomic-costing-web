@@ -3,6 +3,7 @@ import {
   BusinessRequestError,
   createBusiness,
   fetchBusinesses,
+  updateBusiness,
 } from "./businesses";
 import type { Business } from "./businesses";
 
@@ -10,6 +11,7 @@ const business: Business = {
   id: "39bf15be-80ab-4b28-a1ef-0f7df0977d0f",
   name: "My bakery",
   currencyCode: "ARS",
+  timeZone: "America/Argentina/Buenos_Aires",
   createdAt: "2026-12-10T12:00:00.000Z",
   role: "ADMINISTRATOR",
 };
@@ -90,5 +92,35 @@ describe("business API client", () => {
         currencyCode: "ARS",
       }),
     ).rejects.toEqual(new BusinessRequestError(400));
+  });
+
+  it("updates business settings and reports API errors", async () => {
+    const updated = { ...business, timeZone: "America/Argentina/Cordoba" };
+    fetchMock.mockResolvedValueOnce(jsonResponse(updated, 200));
+
+    await expect(
+      updateBusiness("access-token", business.id, {
+        timeZone: "America/Argentina/Cordoba",
+      }),
+    ).resolves.toEqual(updated);
+
+    const apiRequest = fetchMock.mock.calls[0][0];
+    expect(apiRequest).toBeInstanceOf(Request);
+    if (!(apiRequest instanceof Request)) {
+      throw new Error("Expected the API client to send a Request");
+    }
+    expect(apiRequest.method).toBe("PATCH");
+    expect(apiRequest.url).toBe(
+      `https://api.example.test/api/v1/businesses/${business.id}`,
+    );
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ message: "Forbidden" }, 403),
+    );
+    await expect(
+      updateBusiness("access-token", business.id, {
+        timeZone: "America/Argentina/Cordoba",
+      }),
+    ).rejects.toEqual(new BusinessRequestError(403));
   });
 });
