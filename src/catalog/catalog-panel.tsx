@@ -1,18 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { Business } from "../businesses/businesses";
 import {
   addIngredientPrice,
+  archiveIngredient,
   CatalogRequestError,
   createCategory,
   createIngredient,
   fetchCategories,
+  fetchCompatibleUnits,
   fetchIngredient,
   fetchIngredientPrices,
   fetchIngredients,
   renameCategory,
+  restoreIngredient,
   updateIngredient,
 } from "./catalog";
 import type {
@@ -41,7 +44,14 @@ type CatalogAction =
   | "renameCategory"
   | "saveIngredient"
   | "addPrice"
+  | "compatibleUnits"
+  | "archiveIngredient"
+  | "restoreIngredient"
   | "history";
+
+type CompatibleUnitsState =
+  | { status: "ready"; ingredientId: string; units: IngredientUnit[] }
+  | { status: "error"; ingredientId: string };
 
 type IngredientDraft = {
   name: string;
@@ -138,6 +148,10 @@ export function CatalogPanel({
     null,
   );
   const [priceDraft, setPriceDraft] = useState<PriceDraft | null>(null);
+  const [compatibleUnitsState, setCompatibleUnitsState] =
+    useState<CompatibleUnitsState | null>(null);
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const ingredientsAbortRef = useRef<AbortController | null>(null);
   const [priceHistory, setPriceHistory] = useState<
     Record<string, IngredientPrice[]>
   >({});
@@ -146,6 +160,58 @@ export function CatalogPanel({
   );
   const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null);
   const [historyFailureId, setHistoryFailureId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => ingredientsAbortRef.current?.abort();
+  }, []);
+
+  const priceDraftIngredientId = priceDraft?.ingredientId ?? null;
+  useEffect(() => {
+    if (!priceDraftIngredientId) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    void fetchCompatibleUnits(
+      accessToken,
+      business.id,
+      priceDraftIngredientId,
+      controller.signal,
+    )
+      .then((compatibleUnits) => {
+        setCompatibleUnitsState({
+          status: "ready",
+          ingredientId: priceDraftIngredientId,
+          units: compatibleUnits,
+        });
+        setPriceDraft((current) =>
+          current &&
+          current.ingredientId === priceDraftIngredientId &&
+          !compatibleUnits.includes(current.purchaseUnit)
+            ? {
+                ...current,
+                purchaseUnit: compatibleUnits[0] ?? current.purchaseUnit,
+              }
+            : current,
+        );
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setCompatibleUnitsState({
+          status: "error",
+          ingredientId: priceDraftIngredientId,
+        });
+        setRequestFailure({
+          action: "compatibleUnits",
+          failure: getRequestFailure(error),
+        });
+      });
+
+    return () => controller.abort();
+  }, [accessToken, business.id, priceDraftIngredientId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -231,7 +297,8 @@ export function CatalogPanel({
     setEditingIngredientId(ingredient.id);
     setIngredientDraft({
       name: ingredient.name,
-      purchaseUnit: ingredient.currentPrice?.purchaseUnit ?? "kg",
+      purchaseUnit:
+        ingredient.currentPrice?.purchaseUnit ?? ingredient.purchaseUnit,
       packageQuantity: "",
       packagePrice: "",
       categoryId: ingredient.categoryId ?? "",
@@ -243,6 +310,81 @@ export function CatalogPanel({
       note: "",
     });
     setPriceDraft(null);
+  }
+
+  async function handleToggleIncludeArchived(nextIncludeArchived: boolean) {
+    ingredientsAbortRef.current?.abort();
+    const controller = new AbortController();
+    ingredientsAbortRef.current = controller;
+    setIncludeArchived(nextIncludeArchived);
+    setBusyAction("load");
+    setRequestFailure(null);
+
+    try {
+      const nextIngredients = await fetchIngredients(
+        accessToken,
+        business.id,
+        controller.signal,
+        nextIncludeArchived,
+      );
+      setIngredients(nextIngredients);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        reportFailure("load", error);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setBusyAction(null);
+      }
+    }
+  }
+
+  async function handleArchiveIngredient(ingredientId: string) {
+    setBusyAction("archiveIngredient");
+    setRequestFailure(null);
+
+    try {
+      const archived = await archiveIngredient(
+        accessToken,
+        business.id,
+        ingredientId,
+      );
+      setIngredients((current) =>
+        includeArchived
+          ? current.map((item) => (item.id === archived.id ? archived : item))
+          : current.filter((item) => item.id !== archived.id),
+      );
+      if (editingIngredientId === ingredientId) {
+        resetIngredientDraft();
+      }
+      if (priceDraft?.ingredientId === ingredientId) {
+        setPriceDraft(null);
+      }
+    } catch (error) {
+      reportFailure("archiveIngredient", error);
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleRestoreIngredient(ingredientId: string) {
+    setBusyAction("restoreIngredient");
+    setRequestFailure(null);
+
+    try {
+      const restored = await restoreIngredient(
+        accessToken,
+        business.id,
+        ingredientId,
+      );
+      setIngredients((current) =>
+        current.map((item) => (item.id === restored.id ? restored : item)),
+      );
+    } catch (error) {
+      reportFailure("restoreIngredient", error);
+    } finally {
+      setBusyAction(null);
+    }
   }
 
   async function handleSaveIngredient(event: FormEvent<HTMLFormElement>) {
@@ -401,9 +543,12 @@ export function CatalogPanel({
   function startAddingPrice(ingredient: Ingredient) {
     setEditingIngredientId(null);
     setIngredientDraft(emptyIngredientDraft());
+    setRequestFailure(null);
+    setCompatibleUnitsState(null);
     setPriceDraft({
       ingredientId: ingredient.id,
-      purchaseUnit: ingredient.currentPrice?.purchaseUnit ?? "kg",
+      purchaseUnit:
+        ingredient.currentPrice?.purchaseUnit ?? ingredient.purchaseUnit,
       packageQuantity: ingredient.currentPrice?.packageQuantity ?? "",
       packagePrice: ingredient.currentPrice?.packagePrice ?? "",
       effectiveAt: "",
@@ -607,266 +752,358 @@ export function CatalogPanel({
                 <h4 id="ingredients-title">{t("catalog.ingredientsTitle")}</h4>
                 <p>{t("catalog.ingredientsDescription")}</p>
               </div>
+              <label className="catalog-archive-toggle">
+                <input
+                  type="checkbox"
+                  checked={includeArchived}
+                  onChange={(event) =>
+                    void handleToggleIncludeArchived(event.target.checked)
+                  }
+                />
+                <span>{t("catalog.showArchived")}</span>
+              </label>
             </header>
             {ingredients.length === 0 ? (
               <p className="catalog-muted">{t("catalog.noIngredients")}</p>
             ) : (
               <ul className="catalog-ingredient-list">
-                {ingredients.map((ingredient) => (
-                  <li className="catalog-ingredient-card" key={ingredient.id}>
-                    <header className="catalog-ingredient-header">
-                      <div>
-                        <h5>{ingredient.name}</h5>
-                        <p className="catalog-muted">
-                          {ingredient.categoryId
-                            ? (categoryNameById.get(ingredient.categoryId) ??
-                              t("catalog.unknownCategory"))
-                            : t("catalog.uncategorized")}
-                          {ingredient.brand ? ` · ${ingredient.brand}` : ""}
-                        </p>
-                      </div>
-                      {canWrite && (
-                        <div className="catalog-card-actions">
-                          <button
-                            className="catalog-text-button"
-                            type="button"
-                            onClick={() => startEditingIngredient(ingredient)}
-                          >
-                            {t("catalog.edit")}
-                          </button>
-                          <button
-                            className="catalog-text-button"
-                            type="button"
-                            onClick={() => startAddingPrice(ingredient)}
-                          >
-                            {t("catalog.addPrice")}
-                          </button>
-                        </div>
-                      )}
-                    </header>
-                    <div className="catalog-price-summary">
-                      {ingredient.currentPrice ? (
-                        <>
-                          <p>
-                            <span>{t("catalog.packagePrice")}</span>
-                            <strong>
-                              {ingredient.currentPrice.packagePrice}{" "}
-                              {ingredient.currentPrice.currencyCode}
-                            </strong>
-                          </p>
-                          <p>
-                            <span>{t("catalog.packageSize")}</span>
-                            <strong>
-                              {ingredient.currentPrice.packageQuantity}{" "}
-                              {ingredient.currentPrice.purchaseUnit}
-                            </strong>
-                          </p>
-                          <p>
-                            <span>{t("catalog.unitCost")}</span>
-                            <strong>
-                              {ingredient.currentPrice.unitCost}{" "}
-                              {ingredient.currentPrice.currencyCode}/
-                              {ingredient.currentPrice.purchaseUnit}
-                            </strong>
-                          </p>
-                          <p>
-                            <span>{t("catalog.effectiveAt")}</span>
-                            <strong>
-                              {formatTimestamp(
-                                ingredient.currentPrice.effectiveAt,
-                                locale,
-                              )}
-                            </strong>
-                          </p>
-                        </>
-                      ) : (
-                        <p className="catalog-muted">
-                          {t("catalog.noCurrentPrice")}
-                        </p>
-                      )}
-                    </div>
-                    {ingredient.description && (
-                      <p className="catalog-ingredient-description">
-                        {ingredient.description}
-                      </p>
-                    )}
+                {ingredients.map((ingredient) => {
+                  const isArchived = ingredient.archivedAt !== null;
+                  const isPriceDraftForIngredient =
+                    priceDraft?.ingredientId === ingredient.id;
+                  const isCompatibleUnitsReady =
+                    isPriceDraftForIngredient &&
+                    compatibleUnitsState?.status === "ready" &&
+                    compatibleUnitsState.ingredientId === ingredient.id;
+                  const isCompatibleUnitsError =
+                    isPriceDraftForIngredient &&
+                    compatibleUnitsState?.status === "error" &&
+                    compatibleUnitsState.ingredientId === ingredient.id;
+                  const isCompatibleUnitsLoading =
+                    isPriceDraftForIngredient &&
+                    !isCompatibleUnitsReady &&
+                    !isCompatibleUnitsError;
+                  const selectableUnits = isCompatibleUnitsReady
+                    ? compatibleUnitsState.units
+                    : isPriceDraftForIngredient
+                      ? [priceDraft.purchaseUnit]
+                      : [];
 
-                    {priceDraft?.ingredientId === ingredient.id && (
-                      <form
-                        className="catalog-form catalog-edit-form"
-                        onSubmit={(event) => void handleAddPrice(event)}
-                      >
-                        <h6>{t("catalog.addPriceTitle")}</h6>
-                        <label htmlFor={`price-unit-${ingredient.id}`}>
-                          {t("catalog.purchaseUnit")}
-                        </label>
-                        <select
-                          id={`price-unit-${ingredient.id}`}
-                          value={priceDraft.purchaseUnit}
-                          onChange={(event) =>
-                            setPriceDraft({
-                              ...priceDraft,
-                              purchaseUnit: event.target
-                                .value as IngredientUnit,
-                            })
-                          }
-                        >
-                          {units.map((unit) => (
-                            <option key={unit} value={unit}>
-                              {unit}
-                            </option>
-                          ))}
-                        </select>
-                        <label htmlFor={`price-quantity-${ingredient.id}`}>
-                          {t("catalog.packageQuantity")}
-                        </label>
-                        <input
-                          id={`price-quantity-${ingredient.id}`}
-                          required
-                          inputMode="decimal"
-                          value={priceDraft.packageQuantity}
-                          onChange={(event) =>
-                            setPriceDraft({
-                              ...priceDraft,
-                              packageQuantity: event.target.value,
-                            })
-                          }
-                        />
-                        <label htmlFor={`price-total-${ingredient.id}`}>
-                          {t("catalog.totalPackagePrice")}
-                        </label>
-                        <input
-                          id={`price-total-${ingredient.id}`}
-                          required
-                          inputMode="decimal"
-                          value={priceDraft.packagePrice}
-                          onChange={(event) =>
-                            setPriceDraft({
-                              ...priceDraft,
-                              packagePrice: event.target.value,
-                            })
-                          }
-                        />
-                        <p className="catalog-field-hint">
-                          {t("catalog.decimalHint")}
-                        </p>
-                        <label htmlFor={`price-source-${ingredient.id}`}>
-                          {t("catalog.source")}
-                        </label>
-                        <input
-                          id={`price-source-${ingredient.id}`}
-                          value={priceDraft.source}
-                          onChange={(event) =>
-                            setPriceDraft({
-                              ...priceDraft,
-                              source: event.target.value,
-                            })
-                          }
-                        />
-                        <label htmlFor={`price-note-${ingredient.id}`}>
-                          {t("catalog.note")}
-                        </label>
-                        <textarea
-                          id={`price-note-${ingredient.id}`}
-                          rows={2}
-                          value={priceDraft.note}
-                          onChange={(event) =>
-                            setPriceDraft({
-                              ...priceDraft,
-                              note: event.target.value,
-                            })
-                          }
-                        />
-                        <label htmlFor={`price-effective-at-${ingredient.id}`}>
-                          {t("catalog.effectiveAtField")}
-                        </label>
-                        <input
-                          id={`price-effective-at-${ingredient.id}`}
-                          type="datetime-local"
-                          value={priceDraft.effectiveAt}
-                          onChange={(event) =>
-                            setPriceDraft({
-                              ...priceDraft,
-                              effectiveAt: event.target.value,
-                            })
-                          }
-                        />
-                        <p className="catalog-field-hint">
-                          {t("catalog.priceEffectiveNow")}
-                        </p>
-                        <div className="catalog-form-actions">
-                          <button
-                            className="catalog-primary-button"
-                            type="submit"
-                            disabled={busyAction !== null}
-                          >
-                            {t(
-                              busyAction === "addPrice"
-                                ? "catalog.addingPrice"
-                                : "catalog.savePrice",
+                  return (
+                    <li className="catalog-ingredient-card" key={ingredient.id}>
+                      <header className="catalog-ingredient-header">
+                        <div>
+                          <div className="catalog-ingredient-title-row">
+                            <h5>{ingredient.name}</h5>
+                            {isArchived && (
+                              <span className="catalog-archived-badge">
+                                {t("catalog.archivedBadge")}
+                              </span>
                             )}
-                          </button>
-                          <button
-                            className="catalog-secondary-button"
-                            type="button"
-                            onClick={() => setPriceDraft(null)}
-                          >
-                            {t("catalog.cancel")}
-                          </button>
+                          </div>
+                          <p className="catalog-muted">
+                            {ingredient.categoryId
+                              ? (categoryNameById.get(ingredient.categoryId) ??
+                                t("catalog.unknownCategory"))
+                              : t("catalog.uncategorized")}
+                            {ingredient.brand ? ` · ${ingredient.brand}` : ""}
+                          </p>
                         </div>
-                      </form>
-                    )}
-
-                    <div className="catalog-history">
-                      <button
-                        className="catalog-text-button"
-                        type="button"
-                        aria-expanded={expandedHistoryId === ingredient.id}
-                        onClick={() => void togglePriceHistory(ingredient.id)}
-                      >
-                        {t(
-                          expandedHistoryId === ingredient.id
-                            ? "catalog.hideHistory"
-                            : "catalog.showHistory",
+                        {canWrite && (
+                          <div className="catalog-card-actions">
+                            {isArchived ? (
+                              <button
+                                className="catalog-text-button"
+                                type="button"
+                                disabled={busyAction !== null}
+                                onClick={() =>
+                                  void handleRestoreIngredient(ingredient.id)
+                                }
+                              >
+                                {t("catalog.restore")}
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  className="catalog-text-button"
+                                  type="button"
+                                  disabled={busyAction !== null}
+                                  onClick={() =>
+                                    startEditingIngredient(ingredient)
+                                  }
+                                >
+                                  {t("catalog.edit")}
+                                </button>
+                                <button
+                                  className="catalog-text-button"
+                                  type="button"
+                                  disabled={busyAction !== null}
+                                  onClick={() => startAddingPrice(ingredient)}
+                                >
+                                  {t("catalog.addPrice")}
+                                </button>
+                                <button
+                                  className="catalog-text-button"
+                                  type="button"
+                                  disabled={busyAction !== null}
+                                  onClick={() =>
+                                    void handleArchiveIngredient(ingredient.id)
+                                  }
+                                >
+                                  {t("catalog.archive")}
+                                </button>
+                              </>
+                            )}
+                          </div>
                         )}
-                      </button>
-                      {expandedHistoryId === ingredient.id && (
-                        <div aria-live="polite">
-                          {loadingHistoryId === ingredient.id ? (
-                            <p role="status">{t("catalog.loadingHistory")}</p>
-                          ) : historyFailureId === ingredient.id ? (
-                            <p className="catalog-muted">
-                              {t("catalog.historyUnavailable")}
+                      </header>
+                      <div className="catalog-price-summary">
+                        {ingredient.currentPrice ? (
+                          <>
+                            <p>
+                              <span>{t("catalog.packagePrice")}</span>
+                              <strong>
+                                {ingredient.currentPrice.packagePrice}{" "}
+                                {ingredient.currentPrice.currencyCode}
+                              </strong>
                             </p>
-                          ) : priceHistory[ingredient.id]?.length ? (
-                            <ol className="catalog-history-list">
-                              {priceHistory[ingredient.id].map((price) => (
-                                <li key={price.id}>
-                                  <strong>
-                                    {price.packagePrice} {price.currencyCode}
-                                  </strong>
-                                  <span>
-                                    {price.packageQuantity} {price.purchaseUnit}
-                                  </span>
-                                  <span>
-                                    {t("catalog.effectiveAt")}{" "}
-                                    {formatTimestamp(price.effectiveAt, locale)}
-                                  </span>
-                                  {price.source && <span>{price.source}</span>}
-                                  {price.note && <span>{price.note}</span>}
-                                </li>
-                              ))}
-                            </ol>
-                          ) : (
-                            <p className="catalog-muted">
-                              {t("catalog.noPriceHistory")}
+                            <p>
+                              <span>{t("catalog.packageSize")}</span>
+                              <strong>
+                                {ingredient.currentPrice.packageQuantity}{" "}
+                                {ingredient.currentPrice.purchaseUnit}
+                              </strong>
+                            </p>
+                            <p>
+                              <span>{t("catalog.unitCost")}</span>
+                              <strong>
+                                {ingredient.currentPrice.unitCost}{" "}
+                                {ingredient.currentPrice.currencyCode}/
+                                {ingredient.currentPrice.purchaseUnit}
+                              </strong>
+                            </p>
+                            <p>
+                              <span>{t("catalog.effectiveAt")}</span>
+                              <strong>
+                                {formatTimestamp(
+                                  ingredient.currentPrice.effectiveAt,
+                                  locale,
+                                )}
+                              </strong>
+                            </p>
+                          </>
+                        ) : (
+                          <p className="catalog-muted">
+                            {t("catalog.noCurrentPrice")}
+                          </p>
+                        )}
+                      </div>
+                      {ingredient.description && (
+                        <p className="catalog-ingredient-description">
+                          {ingredient.description}
+                        </p>
+                      )}
+
+                      {priceDraft?.ingredientId === ingredient.id && (
+                        <form
+                          className="catalog-form catalog-edit-form"
+                          onSubmit={(event) => void handleAddPrice(event)}
+                        >
+                          <h6>{t("catalog.addPriceTitle")}</h6>
+                          {isCompatibleUnitsLoading && (
+                            <p role="status">
+                              {t("catalog.loadingCompatibleUnits")}
                             </p>
                           )}
-                        </div>
+                          {isCompatibleUnitsError && (
+                            <p className="catalog-error" role="alert">
+                              {t("catalog.compatibleUnitsUnavailable")}
+                            </p>
+                          )}
+                          <label htmlFor={`price-unit-${ingredient.id}`}>
+                            {t("catalog.purchaseUnit")}
+                          </label>
+                          <select
+                            id={`price-unit-${ingredient.id}`}
+                            disabled={
+                              !isCompatibleUnitsReady || busyAction !== null
+                            }
+                            value={priceDraft.purchaseUnit}
+                            onChange={(event) =>
+                              setPriceDraft({
+                                ...priceDraft,
+                                purchaseUnit: event.target
+                                  .value as IngredientUnit,
+                              })
+                            }
+                          >
+                            {selectableUnits.map((unit) => (
+                              <option key={unit} value={unit}>
+                                {unit}
+                              </option>
+                            ))}
+                          </select>
+                          <label htmlFor={`price-quantity-${ingredient.id}`}>
+                            {t("catalog.packageQuantity")}
+                          </label>
+                          <input
+                            id={`price-quantity-${ingredient.id}`}
+                            required
+                            inputMode="decimal"
+                            value={priceDraft.packageQuantity}
+                            onChange={(event) =>
+                              setPriceDraft({
+                                ...priceDraft,
+                                packageQuantity: event.target.value,
+                              })
+                            }
+                          />
+                          <label htmlFor={`price-total-${ingredient.id}`}>
+                            {t("catalog.totalPackagePrice")}
+                          </label>
+                          <input
+                            id={`price-total-${ingredient.id}`}
+                            required
+                            inputMode="decimal"
+                            value={priceDraft.packagePrice}
+                            onChange={(event) =>
+                              setPriceDraft({
+                                ...priceDraft,
+                                packagePrice: event.target.value,
+                              })
+                            }
+                          />
+                          <p className="catalog-field-hint">
+                            {t("catalog.decimalHint")}
+                          </p>
+                          <label htmlFor={`price-source-${ingredient.id}`}>
+                            {t("catalog.source")}
+                          </label>
+                          <input
+                            id={`price-source-${ingredient.id}`}
+                            value={priceDraft.source}
+                            onChange={(event) =>
+                              setPriceDraft({
+                                ...priceDraft,
+                                source: event.target.value,
+                              })
+                            }
+                          />
+                          <label htmlFor={`price-note-${ingredient.id}`}>
+                            {t("catalog.note")}
+                          </label>
+                          <textarea
+                            id={`price-note-${ingredient.id}`}
+                            rows={2}
+                            value={priceDraft.note}
+                            onChange={(event) =>
+                              setPriceDraft({
+                                ...priceDraft,
+                                note: event.target.value,
+                              })
+                            }
+                          />
+                          <label
+                            htmlFor={`price-effective-at-${ingredient.id}`}
+                          >
+                            {t("catalog.effectiveAtField")}
+                          </label>
+                          <input
+                            id={`price-effective-at-${ingredient.id}`}
+                            type="datetime-local"
+                            value={priceDraft.effectiveAt}
+                            onChange={(event) =>
+                              setPriceDraft({
+                                ...priceDraft,
+                                effectiveAt: event.target.value,
+                              })
+                            }
+                          />
+                          <p className="catalog-field-hint">
+                            {t("catalog.priceEffectiveNow")}
+                          </p>
+                          <div className="catalog-form-actions">
+                            <button
+                              className="catalog-primary-button"
+                              type="submit"
+                              disabled={
+                                !isCompatibleUnitsReady || busyAction !== null
+                              }
+                            >
+                              {t(
+                                busyAction === "addPrice"
+                                  ? "catalog.addingPrice"
+                                  : "catalog.savePrice",
+                              )}
+                            </button>
+                            <button
+                              className="catalog-secondary-button"
+                              type="button"
+                              onClick={() => setPriceDraft(null)}
+                            >
+                              {t("catalog.cancel")}
+                            </button>
+                          </div>
+                        </form>
                       )}
-                    </div>
-                  </li>
-                ))}
+
+                      <div className="catalog-history">
+                        <button
+                          className="catalog-text-button"
+                          type="button"
+                          aria-expanded={expandedHistoryId === ingredient.id}
+                          onClick={() => void togglePriceHistory(ingredient.id)}
+                        >
+                          {t(
+                            expandedHistoryId === ingredient.id
+                              ? "catalog.hideHistory"
+                              : "catalog.showHistory",
+                          )}
+                        </button>
+                        {expandedHistoryId === ingredient.id && (
+                          <div aria-live="polite">
+                            {loadingHistoryId === ingredient.id ? (
+                              <p role="status">{t("catalog.loadingHistory")}</p>
+                            ) : historyFailureId === ingredient.id ? (
+                              <p className="catalog-muted">
+                                {t("catalog.historyUnavailable")}
+                              </p>
+                            ) : priceHistory[ingredient.id]?.length ? (
+                              <ol className="catalog-history-list">
+                                {priceHistory[ingredient.id].map((price) => (
+                                  <li key={price.id}>
+                                    <strong>
+                                      {price.packagePrice} {price.currencyCode}
+                                    </strong>
+                                    <span>
+                                      {price.packageQuantity}{" "}
+                                      {price.purchaseUnit}
+                                    </span>
+                                    <span>
+                                      {t("catalog.effectiveAt")}{" "}
+                                      {formatTimestamp(
+                                        price.effectiveAt,
+                                        locale,
+                                      )}
+                                    </span>
+                                    {price.source && (
+                                      <span>{price.source}</span>
+                                    )}
+                                    {price.note && <span>{price.note}</span>}
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : (
+                              <p className="catalog-muted">
+                                {t("catalog.noPriceHistory")}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
 

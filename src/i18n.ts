@@ -94,6 +94,13 @@ void i18n.use(initReactI18next).init({
           noCurrentPrice: "No applicable price is available.",
           edit: "Edit details",
           addPrice: "Add price",
+          archive: "Archive",
+          restore: "Restore",
+          archivedBadge: "Archived",
+          showArchived: "Include archived ingredients",
+          loadingCompatibleUnits: "Loading compatible units…",
+          compatibleUnitsUnavailable:
+            "Compatible units could not be loaded. Try again before saving.",
           editIngredientTitle: "Edit ingredient details",
           createIngredientTitle: "Create an ingredient",
           createIngredient: "Create ingredient",
@@ -140,6 +147,18 @@ void i18n.use(initReactI18next).init({
               "Could not reach the API to save the ingredient.",
             addPriceApi: "The API could not record the price ({{status}}).",
             addPriceNetwork: "Could not reach the API to record the price.",
+            compatibleUnitsApi:
+              "The API could not load compatible units ({{status}}).",
+            compatibleUnitsNetwork:
+              "Could not reach the API to load compatible units.",
+            archiveIngredientApi:
+              "The API could not archive the ingredient ({{status}}).",
+            archiveIngredientNetwork:
+              "Could not reach the API to archive the ingredient.",
+            restoreIngredientApi:
+              "The API could not restore the ingredient ({{status}}).",
+            restoreIngredientNetwork:
+              "Could not reach the API to restore the ingredient.",
             historyApi:
               "The API could not load this ingredient's price history ({{status}}).",
             historyNetwork: "Could not reach the API to load price history.",
@@ -242,6 +261,13 @@ void i18n.use(initReactI18next).init({
           noCurrentPrice: "No hay un precio aplicable disponible.",
           edit: "Editar datos",
           addPrice: "Agregar precio",
+          archive: "Archivar",
+          restore: "Restaurar",
+          archivedBadge: "Archivado",
+          showArchived: "Incluir ingredientes archivados",
+          loadingCompatibleUnits: "Cargando unidades compatibles…",
+          compatibleUnitsUnavailable:
+            "No se pudieron cargar las unidades compatibles. Intentá nuevamente antes de guardar.",
           editIngredientTitle: "Editar datos del ingrediente",
           createIngredientTitle: "Crear un ingrediente",
           createIngredient: "Crear ingrediente",
@@ -291,6 +317,18 @@ void i18n.use(initReactI18next).init({
             addPriceApi: "La API no pudo registrar el precio ({{status}}).",
             addPriceNetwork:
               "No se pudo contactar a la API para registrar el precio.",
+            compatibleUnitsApi:
+              "La API no pudo cargar las unidades compatibles ({{status}}).",
+            compatibleUnitsNetwork:
+              "No se pudo contactar a la API para cargar las unidades compatibles.",
+            archiveIngredientApi:
+              "La API no pudo archivar el ingrediente ({{status}}).",
+            archiveIngredientNetwork:
+              "No se pudo contactar a la API para archivar el ingrediente.",
+            restoreIngredientApi:
+              "La API no pudo restaurar el ingrediente ({{status}}).",
+            restoreIngredientNetwork:
+              "No se pudo contactar a la API para restaurar el ingrediente.",
             historyApi:
               "La API no pudo cargar el historial de precios ({{status}}).",
             historyNetwork:
