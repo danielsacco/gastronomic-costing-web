@@ -49,6 +49,11 @@ npm run hooks:install
 The English and Spanish interface uses Argentina number/date conventions.
 Storage and API representations do not depend on the display locale.
 
+The business workspace includes bilingual recipe creation, editing, archiving,
+ingredients, ordered preparation steps, additional expenses, and authenticated
+image upload/retrieval for local development storage. Production image storage
+must be configured by the backend before production deployment.
+
 ## Scope
 
 The frontend targets the approved MVP. Inventory, sub-recipes, VAT, secondary

@@ -63,6 +63,12 @@ vi.mock("../energy-rates/energy-rates-panel", () => ({
   ),
 }));
 
+vi.mock("../recipes/recipes-panel", () => ({
+  RecipesPanel: ({ business }: { business: Business }) => (
+    <section aria-label="Recipes mock">Recipes for {business.name}</section>
+  ),
+}));
+
 const existingBusiness: Business = {
   id: "39bf15be-80ab-4b28-a1ef-0f7df0977d0f",
   name: "Existing bakery",
