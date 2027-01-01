@@ -10,6 +10,7 @@ import {
 import type { Business, CreateBusinessInput } from "./businesses";
 import { CatalogPanel } from "../catalog/catalog-panel";
 import { EnergyRatesPanel } from "../energy-rates/energy-rates-panel";
+import { RecipesPanel } from "../recipes/recipes-panel";
 
 type RequestFailure =
   { reason: "api"; statusCode: number } | { reason: "network" };
@@ -189,6 +190,13 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
                   >
                     {t("businesses.manageCatalog")}
                   </button>
+                  <button
+                    className="catalog-secondary-button"
+                    type="button"
+                    onClick={() => setSelectedBusiness(business)}
+                  >
+                    {t("businesses.manageRecipes")}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -215,6 +223,11 @@ export function BusinessesPanel({ accessToken }: BusinessesPanelProps) {
                 ),
               );
             }}
+          />
+          <RecipesPanel
+            key={`recipes-${selectedBusiness.id}`}
+            accessToken={accessToken}
+            business={selectedBusiness}
           />
         </>
       )}

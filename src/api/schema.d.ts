@@ -232,6 +232,94 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/businesses/{businessId}/recipes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List recipes in a business */
+    get: operations["RecipesController_list"];
+    put?: never;
+    /** Create a recipe and its ordered contents */
+    post: operations["RecipesController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/recipes/{recipeId}/image": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download a private recipe image */
+    get: operations["RecipesController_getImage"];
+    put?: never;
+    /** Upload a private recipe image */
+    post: operations["RecipesController_uploadImage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/recipes/{recipeId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a recipe and its ordered contents */
+    get: operations["RecipesController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update recipe fields and optionally replace ordered contents */
+    patch: operations["RecipesController_update"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/recipes/{recipeId}/archive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Archive a recipe without deleting its contents */
+    post: operations["RecipesController_archive"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{businessId}/recipes/{recipeId}/image/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Remove a recipe image */
+    post: operations["RecipesController_removeImage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health/live": {
     parameters: {
       query?: never;
@@ -529,6 +617,98 @@ export interface components {
       source?: string;
       /** @example Seasonal price */
       note?: string;
+    };
+    RecipeIngredientResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      ingredientId: string;
+      ingredientName: string;
+      quantity: string;
+      /** @enum {string} */
+      unit: "kg" | "g" | "L" | "mL" | "cm³";
+      position: number;
+    };
+    RecipeStepResponseDto: {
+      instruction: string;
+      position: number;
+    };
+    RecipeExpenseResponseDto: {
+      /** Format: uuid */
+      id: string;
+      description: string;
+      amount: string;
+      position: number;
+    };
+    RecipeResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      businessId: string;
+      /** Format: uuid */
+      categoryId: string | null;
+      name: string;
+      description: string;
+      servingYield: string;
+      notes: string | null;
+      /** Format: uri-reference */
+      imageUrl: string | null;
+      archivedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      ingredients: components["schemas"]["RecipeIngredientResponseDto"][];
+      steps: components["schemas"]["RecipeStepResponseDto"][];
+      expenses: components["schemas"]["RecipeExpenseResponseDto"][];
+    };
+    RecipeIngredientInputDto: {
+      /** Format: uuid */
+      ingredientId: string;
+      /**
+       * @description Positive usage quantity, represented as a decimal string.
+       * @example 250
+       */
+      quantity: string;
+      /** @enum {string} */
+      unit: "kg" | "g" | "L" | "mL" | "cm³";
+    };
+    RecipeStepInputDto: {
+      /** @example Preheat the oven. */
+      instruction: string;
+    };
+    RecipeExpenseInputDto: {
+      /** @example Packaging */
+      description: string;
+      /**
+       * @description Non-negative amount in the business currency.
+       * @example 125.50
+       */
+      amount: string;
+    };
+    CreateRecipeDto: {
+      name: string;
+      description: string;
+      /** @example 8 */
+      servingYield: string;
+      /** Format: uuid */
+      categoryId?: string | null;
+      notes?: string | null;
+      ingredients: components["schemas"]["RecipeIngredientInputDto"][];
+      steps: components["schemas"]["RecipeStepInputDto"][];
+      expenses: components["schemas"]["RecipeExpenseInputDto"][];
+    };
+    UpdateRecipeDto: {
+      name?: string;
+      description?: string;
+      /** @example 8 */
+      servingYield?: string;
+      /** Format: uuid */
+      categoryId?: string | null;
+      notes?: string | null;
+      ingredients?: components["schemas"]["RecipeIngredientInputDto"][];
+      steps?: components["schemas"]["RecipeStepInputDto"][];
+      expenses?: components["schemas"]["RecipeExpenseInputDto"][];
     };
   };
   responses: never;
@@ -1299,6 +1479,312 @@ export interface operations {
         content?: never;
       };
       /** @description Business, ingredient, or category not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_list: {
+    parameters: {
+      query?: {
+        includeArchived?: boolean;
+      };
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecipeResponseDto"][];
+        };
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateRecipeDto"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecipeResponseDto"];
+        };
+      };
+      /** @description Recipe yield, ingredient quantities, units, or expense amounts are invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_getImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recipeId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Recipe image for an authorized business member. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/jpeg": string;
+          "image/png": string;
+          "image/webp": string;
+        };
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_uploadImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recipeId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /** Format: binary */
+          image: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecipeResponseDto"];
+        };
+      };
+      /** @description Image must be a JPEG, PNG, or WebP file up to 5 MiB. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recipeId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecipeResponseDto"];
+        };
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recipeId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateRecipeDto"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecipeResponseDto"];
+        };
+      };
+      /** @description Recipe update is empty, the recipe is archived, or a relationship or value is invalid. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_archive: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recipeId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecipeResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RecipesController_removeImage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        recipeId: string;
+        businessId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecipeResponseDto"];
+        };
+      };
+      /** @description Viewer membership cannot write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Business, recipe, category, or ingredient not found for the user. */
       404: {
         headers: {
           [name: string]: unknown;
