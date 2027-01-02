@@ -13,21 +13,29 @@ TypeScript, and Vite.
 Requirements: Node.js 22+ and npm.
 
 ```sh
-cp .env.example .env
 npm ci
-npm run api:types
-npm run dev
+npm run start:web:local
 ```
 
-Set `VITE_API_BASE_URL` in `.env` to the backend API origin. The OpenAPI paths
-include the `/api/v1` prefix.
+`start:web:local` creates `.env` from `.env.example` if needed and starts Vite.
+It assumes the API and local Keycloak are already running. Set
+`VITE_API_BASE_URL` in `.env` to the backend API origin; OpenAPI paths include
+the `/api/v1` prefix.
 
-Start the API's local Keycloak service before signing in:
+Open the Web app at `http://localhost:5173/` (Vite's default port, root path
+`/`). If that port is already in use, Vite selects another available port and
+prints the URL in the terminal.
+
+To run the Web and API together, install dependencies in both repositories
+first, then run this from the Web repository:
 
 ```sh
-cd ../gastronomic-costing-api
-docker compose up -d keycloak
+npm run start:stack:local
 ```
+
+This launches the API's local startup script, then Vite. Press Ctrl+C to stop
+both application processes; PostgreSQL and Keycloak remain running. To stop
+those services, run `docker compose down` from the API repository.
 
 The sample OIDC settings use the local Keycloak realm and SPA client. Create a
 development user in the realm through the Keycloak admin console; API access
