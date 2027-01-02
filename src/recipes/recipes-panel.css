@@ -1,9 +1,6 @@
 .recipes-panel {
   display: grid;
   gap: 18px;
-  margin-top: 32px;
-  padding-top: 28px;
-  border-top: 1px solid #e6e1d8;
 }
 
 .recipes-header,
@@ -15,21 +12,15 @@
   gap: 14px;
 }
 
-.recipes-header h3,
+.recipes-header {
+  justify-content: flex-end;
+}
+
 .recipes-form h4,
 .recipes-card h4 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 500;
-}
-
-.recipes-header h3 {
-  font-size: 1.65rem;
-}
-
-.recipes-description {
-  margin: 8px 0 0;
-  color: #6a665f;
 }
 
 .recipes-form,
@@ -149,7 +140,6 @@
 }
 
 @media (max-width: 680px) {
-  .recipes-header,
   .recipes-card-header {
     flex-direction: column;
   }

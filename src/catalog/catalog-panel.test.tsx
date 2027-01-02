@@ -125,14 +125,14 @@ describe("CatalogPanel", () => {
     vi.mocked(createIngredient).mockResolvedValue(newIngredient);
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
+    expect(screen.queryByLabelText("Ingredient name")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Categories" }));
+    expect(screen.queryByLabelText("Category name")).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Add category" }),
+    );
     await screen.findByLabelText("Category name");
     await user.selectOptions(screen.getByLabelText("Category type"), "RECIPE");
     await user.type(screen.getByLabelText("Category name"), "Breads");
@@ -144,6 +144,7 @@ describe("CatalogPanel", () => {
       { name: "Breads", type: "RECIPE" },
     );
 
+    await user.click(screen.getByRole("button", { name: "Add category" }));
     await user.selectOptions(
       screen.getByLabelText("Category type"),
       "INGREDIENT",
@@ -157,6 +158,11 @@ describe("CatalogPanel", () => {
       { name: "Dry goods", type: "INGREDIENT" },
     );
 
+    await user.click(screen.getByRole("tab", { name: "Ingredients" }));
+    expect(screen.queryByLabelText("Ingredient name")).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Add ingredient" }),
+    );
     await user.type(screen.getByLabelText("Ingredient name"), "Bread flour");
     await user.selectOptions(
       screen.getByLabelText("Ingredient category"),
@@ -188,6 +194,43 @@ describe("CatalogPanel", () => {
     expect(screen.getByText("5 ARS/kg")).toBeInTheDocument();
   });
 
+  it("keeps the ingredient draft when switching catalog tabs", async () => {
+    const user = userEvent.setup();
+    render(<CatalogPanel accessToken="access-token" business={business} />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add ingredient" }),
+    );
+    expect(
+      screen.getByRole("region", { name: "Catalog for Existing bakery" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Business catalog")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Manage ingredient and recipe categories/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Package sizes and prices are retained as an auditable history.",
+      ),
+    ).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Ingredient name"), "Draft flour");
+    await user.click(screen.getByRole("tab", { name: "Categories" }));
+    expect(screen.getByRole("tabpanel", { name: "Categories" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Close catalog" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Ingredients" }));
+    expect(screen.getByLabelText("Ingredient name")).toHaveValue("Draft flour");
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Categories" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByLabelText("Ingredient name")).toHaveValue("Draft flour");
+  });
+
   it("renames categories and edits ingredient metadata", async () => {
     const renamedCategory = { ...ingredientCategory, name: "Baking supplies" };
     const updatedIngredient = {
@@ -201,15 +244,19 @@ describe("CatalogPanel", () => {
     vi.mocked(updateIngredient).mockResolvedValue(updatedIngredient);
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
     await screen.findByRole("heading", { name: "Bread flour" });
+    const ingredientTable = await screen.findByRole("table", {
+      name: "Ingredients",
+    });
+    expect(
+      within(ingredientTable).getByRole("columnheader", {
+        name: "Package price",
+      }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Categories" }));
+    await screen.findByRole("heading", { name: "Categories" });
     await user.click(screen.getByRole("button", { name: "Rename" }));
     const categoryNameInputs = screen.getAllByLabelText("Category name");
     await user.clear(categoryNameInputs[0]);
@@ -223,6 +270,7 @@ describe("CatalogPanel", () => {
       "Baking supplies",
     );
 
+    await user.click(screen.getByRole("tab", { name: "Ingredients" }));
     await user.click(screen.getByRole("button", { name: "Edit details" }));
     await user.clear(screen.getByLabelText("Ingredient name"));
     await user.type(
@@ -265,19 +313,13 @@ describe("CatalogPanel", () => {
     });
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
     const card = (
       await screen.findByRole("heading", { name: "Bread flour" })
-    ).closest("li");
+    ).closest("tr");
     if (!card) {
-      throw new Error("Expected ingredient card");
+      throw new Error("Expected ingredient row");
     }
 
     await user.click(
@@ -337,22 +379,21 @@ describe("CatalogPanel", () => {
       <CatalogPanel
         accessToken="access-token"
         business={{ ...business, role: "VIEWER" }}
-        onClose={vi.fn()}
       />,
     );
 
     const card = (
       await screen.findByRole("heading", { name: "Bread flour" })
-    ).closest("li");
+    ).closest("tr");
     if (!card) {
-      throw new Error("Expected ingredient card");
+      throw new Error("Expected ingredient row");
     }
 
     expect(
-      screen.queryByRole("button", { name: "Create category" }),
+      screen.queryByRole("button", { name: "Add category" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Create ingredient" }),
+      screen.queryByRole("button", { name: "Add ingredient" }),
     ).not.toBeInTheDocument();
     expect(
       within(card).queryByRole("button", { name: "Add price" }),
@@ -388,19 +429,13 @@ describe("CatalogPanel", () => {
     vi.mocked(fetchIngredientPrices).mockResolvedValue([]);
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
     const card = (
       await screen.findByRole("heading", { name: "Bread flour" })
-    ).closest("li");
+    ).closest("tr");
     if (!card) {
-      throw new Error("Expected ingredient card");
+      throw new Error("Expected ingredient row");
     }
 
     expect(within(card).getByText(/Category unavailable/)).toBeInTheDocument();
@@ -418,13 +453,7 @@ describe("CatalogPanel", () => {
   it("reports catalog load failures instead of showing an empty catalog", async () => {
     vi.mocked(fetchCategories).mockRejectedValue(new Error("network error"));
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not reach the API to load this catalog.",
@@ -441,19 +470,13 @@ describe("CatalogPanel", () => {
       .mockResolvedValueOnce([currentPrice]);
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
     const card = (
       await screen.findByRole("heading", { name: "Bread flour" })
-    ).closest("li");
+    ).closest("tr");
     if (!card) {
-      throw new Error("Expected ingredient card");
+      throw new Error("Expected ingredient row");
     }
 
     await user.click(
@@ -485,22 +508,19 @@ describe("CatalogPanel", () => {
       await i18n.changeLanguage("es");
     });
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
+    expect(
+      await screen.findByRole("heading", { name: "Ingredientes" }),
+    ).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Categorías" }));
     expect(
       await screen.findByRole("heading", { name: "Categorías" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Crear categoría" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Ingredientes" }),
+      screen.getByRole("button", { name: "Agregar categoría" }),
     ).toBeInTheDocument();
   });
 
@@ -508,14 +528,12 @@ describe("CatalogPanel", () => {
     vi.mocked(createCategory).mockRejectedValue(new CatalogRequestError(409));
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
+    await user.click(screen.getByRole("tab", { name: "Categories" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Add category" }),
+    );
     await screen.findByLabelText("Category name");
     await user.type(screen.getByLabelText("Category name"), "Dry goods");
     await user.click(screen.getByRole("button", { name: "Create category" }));
@@ -538,19 +556,13 @@ describe("CatalogPanel", () => {
       .mockRejectedValueOnce(new CatalogRequestError(500));
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
     const card = (
       await screen.findByRole("heading", { name: "Bread flour" })
-    ).closest("li");
+    ).closest("tr");
     if (!card) {
-      throw new Error("Expected ingredient card");
+      throw new Error("Expected ingredient row");
     }
 
     await user.click(within(card).getByRole("button", { name: "Add price" }));
@@ -593,19 +605,13 @@ describe("CatalogPanel", () => {
     vi.mocked(restoreIngredient).mockResolvedValue(ingredient);
     const user = userEvent.setup();
 
-    render(
-      <CatalogPanel
-        accessToken="access-token"
-        business={business}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<CatalogPanel accessToken="access-token" business={business} />);
 
     const card = (
       await screen.findByRole("heading", { name: "Bread flour" })
-    ).closest("li");
+    ).closest("tr");
     if (!card) {
-      throw new Error("Expected ingredient card");
+      throw new Error("Expected ingredient row");
     }
 
     await user.click(within(card).getByRole("button", { name: "Archive" }));
@@ -625,9 +631,9 @@ describe("CatalogPanel", () => {
     );
     const archivedCard = (
       await screen.findByRole("heading", { name: "Bread flour" })
-    ).closest("li");
+    ).closest("tr");
     if (!archivedCard) {
-      throw new Error("Expected archived ingredient card");
+      throw new Error("Expected archived ingredient row");
     }
     expect(within(archivedCard).getByText("Archived")).toBeInTheDocument();
     expect(
