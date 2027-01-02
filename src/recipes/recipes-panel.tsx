@@ -114,6 +114,7 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
     failure: RequestFailure;
   } | null>(null);
   const [busyAction, setBusyAction] = useState<RecipeAction | null>(null);
+  const [isRecipeFormOpen, setIsRecipeFormOpen] = useState(false);
   const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
   const [draft, setDraft] = useState<RecipeDraft>(emptyDraft);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -184,6 +185,7 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
   }, [accessToken, editingRecipe?.imageUrl]);
 
   function startCreate() {
+    setIsRecipeFormOpen(true);
     setEditingRecipeId(null);
     setDraft(emptyDraft());
     setImageFile(null);
@@ -192,6 +194,7 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
   }
 
   function startEdit(recipe: Recipe) {
+    setIsRecipeFormOpen(true);
     setEditingRecipeId(recipe.id);
     setDraft(toDraft(recipe));
     setImageFile(null);
@@ -291,6 +294,7 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
       setDraft(emptyDraft());
       setImageFile(null);
       setImagePreview(null);
+      setIsRecipeFormOpen(false);
     } catch (error) {
       setActionFailure({
         action: uploadingImage ? "image" : "save",
@@ -359,18 +363,12 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
   }
 
   return (
-    <section className="recipes-panel" aria-labelledby="recipes-title">
-      <header className="recipes-header">
-        <div>
-          <p className="eyebrow">{t("recipes.eyebrow")}</p>
-          <h3 id="recipes-title">
-            {t("recipes.title", { name: business.name })}
-          </h3>
-          <p className="recipes-description">
-            {t("recipes.description", { currency: business.currencyCode })}
-          </p>
-        </div>
-        {canWrite && (
+    <section
+      className="recipes-panel"
+      aria-label={t("recipes.title", { name: business.name })}
+    >
+      {canWrite && (
+        <header className="recipes-header">
           <button
             className="catalog-primary-button"
             type="button"
@@ -378,8 +376,8 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
           >
             {t("recipes.newRecipe")}
           </button>
-        )}
-      </header>
+        </header>
+      )}
 
       {isLoading && <p role="status">{t("recipes.loading")}</p>}
       {loadFailure && (
@@ -407,7 +405,7 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
         {t("recipes.includeArchived")}
       </label>
 
-      {canWrite && (
+      {canWrite && isRecipeFormOpen && (
         <form className="recipes-form" onSubmit={handleSave}>
           <h4>
             {t(editingRecipeId ? "recipes.editTitle" : "recipes.createTitle")}
@@ -704,15 +702,21 @@ export function RecipesPanel({ accessToken, business }: RecipesPanelProps) {
             >
               {t(busyAction === "save" ? "recipes.saving" : "recipes.save")}
             </button>
-            {editingRecipeId && (
-              <button
-                className="catalog-secondary-button"
-                type="button"
-                onClick={startCreate}
-              >
-                {t("recipes.cancelEdit")}
-              </button>
-            )}
+            <button
+              className="catalog-secondary-button"
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => {
+                setIsRecipeFormOpen(false);
+                setEditingRecipeId(null);
+                setDraft(emptyDraft());
+                setImageFile(null);
+                setImagePreview(null);
+                setActionFailure(null);
+              }}
+            >
+              {t("recipes.cancelForm")}
+            </button>
           </div>
         </form>
       )}

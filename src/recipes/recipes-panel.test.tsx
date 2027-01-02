@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -129,6 +129,15 @@ describe("RecipesPanel", () => {
     render(<RecipesPanel accessToken="access-token" business={business} />);
 
     expect(await screen.findByText("Country bread")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Recipes for Existing bakery" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Recipe workspace")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Create and update recipes, steps/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Recipe name")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "New recipe" }));
     await user.type(screen.getByLabelText("Recipe name"), "New bread");
     await user.type(
       screen.getByLabelText("Description"),
@@ -183,12 +192,16 @@ describe("RecipesPanel", () => {
         expenses: [{ description: "Packaging", amount: "12.5" }],
       }),
     );
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Recipe name")).not.toBeInTheDocument(),
+    );
   });
 
   it("allows editing and archiving recipes for writers", async () => {
     const user = userEvent.setup();
     render(<RecipesPanel accessToken="access-token" business={business} />);
 
+    expect(screen.queryByLabelText("Recipe name")).not.toBeInTheDocument();
     const recipeCard = await screen
       .findByText("Country bread")
       .then((title) => title.closest("li"));
@@ -196,6 +209,7 @@ describe("RecipesPanel", () => {
     await user.click(
       within(recipeCard as HTMLElement).getByRole("button", { name: "Edit" }),
     );
+    expect(screen.getByLabelText("Recipe name")).toHaveValue("Country bread");
     await user.clear(screen.getByLabelText("Recipe name"));
     await user.type(screen.getByLabelText("Recipe name"), "Updated bread");
     await user.click(screen.getByRole("button", { name: "Save recipe" }));
@@ -218,6 +232,28 @@ describe("RecipesPanel", () => {
     );
   });
 
+  it("keeps the recipe form open after a save failure and lets users cancel", async () => {
+    vi.mocked(updateRecipe).mockRejectedValueOnce(new RecipeRequestError(500));
+    const user = userEvent.setup();
+    render(<RecipesPanel accessToken="access-token" business={business} />);
+
+    const recipeCard = await screen
+      .findByText("Country bread")
+      .then((title) => title.closest("li"));
+    if (!recipeCard) throw new Error("Recipe card was not rendered");
+    await user.click(within(recipeCard).getByRole("button", { name: "Edit" }));
+    await user.clear(screen.getByLabelText("Recipe name"));
+    await user.type(screen.getByLabelText("Recipe name"), "Updated bread");
+    await user.click(screen.getByRole("button", { name: "Save recipe" }));
+
+    expect(
+      await screen.findByText("The API could not save the recipe (500)."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Recipe name")).toHaveValue("Updated bread");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Recipe name")).not.toBeInTheDocument();
+  });
+
   it("keeps recipe mutations hidden from viewers and translates the panel", async () => {
     await act(async () => {
       await i18n.changeLanguage("es");
@@ -231,7 +267,7 @@ describe("RecipesPanel", () => {
 
     expect(await screen.findByText("Country bread")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Recetas de Existing bakery" }),
+      screen.getByRole("region", { name: "Recetas de Existing bakery" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Nueva receta" }),
@@ -241,6 +277,9 @@ describe("RecipesPanel", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Archivar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Nombre de la receta"),
     ).not.toBeInTheDocument();
   });
 
@@ -254,6 +293,7 @@ describe("RecipesPanel", () => {
     render(<RecipesPanel accessToken="access-token" business={business} />);
 
     await screen.findByText("Country bread");
+    await user.click(screen.getByRole("button", { name: "New recipe" }));
     await user.type(screen.getByLabelText("Recipe name"), "New bread");
     await user.type(
       screen.getByLabelText("Description"),
